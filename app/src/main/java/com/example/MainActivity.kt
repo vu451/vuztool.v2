@@ -8,6 +8,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -32,6 +39,7 @@ import com.example.ui.PersonalSyncViewModel
 import com.example.ui.VuzViewModel
 import com.example.ui.components.LanguageToggleButton
 import com.example.ui.components.NeonBadge
+import com.example.ui.components.PulsingStatusDot
 import com.example.ui.components.VuzLogoHeader
 import com.example.ui.screens.*
 import com.example.ui.theme.*
@@ -157,44 +165,53 @@ fun VuzToolApp(
     snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     contentWindowInsets = WindowInsets.safeDrawing,
   ) { innerPadding ->
-    if (isBooting) {
-      Box(
-        modifier = Modifier.fillMaxSize().padding(innerPadding).background(ObsidianBg),
-        contentAlignment = Alignment.Center,
-      ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-          VuzLogoHeader()
-          CircularProgressIndicator(color = NeonCyan)
+    val rootStage = when {
+      isBooting -> "boot"
+      !settings.onboardingCompleted -> "onboarding"
+      !isWorkspaceEntered -> "auth"
+      else -> "workspace"
+    }
+
+    AnimatedContent(
+      targetState = rootStage,
+      transitionSpec = {
+        fadeIn(tween(240)) togetherWith fadeOut(tween(180))
+      },
+      label = "root_stage_anim",
+      modifier = Modifier.fillMaxSize(),
+    ) { stage ->
+      when (stage) {
+        "boot" -> Box(
+          modifier = Modifier.fillMaxSize().padding(innerPadding).background(ObsidianBg),
+          contentAlignment = Alignment.Center,
+        ) {
+          Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            VuzLogoHeader()
+            CircularProgressIndicator(color = NeonCyan)
+          }
         }
-      }
-      return@Scaffold
-    }
 
-    if (!settings.onboardingCompleted) {
-      OnboardingScreen(
-        language = language,
-        onToggleLanguage = vm::toggleLanguage,
-        onFinish = vm::completeOnboarding,
-        modifier = Modifier.padding(innerPadding),
-      )
-      return@Scaffold
-    }
+        "onboarding" -> OnboardingScreen(
+          language = language,
+          onToggleLanguage = vm::toggleLanguage,
+          onFinish = vm::completeOnboarding,
+          modifier = Modifier.padding(innerPadding),
+        )
 
-    if (!isWorkspaceEntered) {
-      AuthScreen(
-        language = language,
-        superAdminExists = superAdminCount > 0,
-        onToggleLanguage = vm::toggleLanguage,
-        onGoogleSignIn = { syncVm.signInWithGoogle(context) },
-        onContinueOffline = vm::enterGuestOfflineMode,
-        onCreateSuperAdmin = vm::createSuperAdmin,
-        onLogin = vm::login,
-        onRegisterFree = vm::registerFreeUser,
-        onRecover = vm::recoverPassword,
-        modifier = Modifier.padding(innerPadding),
-      )
-      return@Scaffold
-    }
+        "auth" -> AuthScreen(
+          language = language,
+          superAdminExists = superAdminCount > 0,
+          onToggleLanguage = vm::toggleLanguage,
+          onGoogleSignIn = { syncVm.signInWithGoogle(context) },
+          onContinueOffline = vm::enterGuestOfflineMode,
+          onCreateSuperAdmin = vm::createSuperAdmin,
+          onLogin = vm::login,
+          onRegisterFree = vm::registerFreeUser,
+          onRecover = vm::recoverPassword,
+          modifier = Modifier.padding(innerPadding),
+        )
+
+        else -> {
 
     val activeSession = session ?: AuthSessionState(
       userId = 0L,
@@ -313,13 +330,14 @@ fun VuzToolApp(
                     Icon(Icons.Filled.Menu, contentDescription = "Menu", tint = NeonCyan)
                   }
                   VuzLogoHeader(
-                    subtitle = "${activeSession.username} • ${if (firebaseUser != null) "Cloud Sync" else "Local"}",
+                    subtitle = "${activeSession.username} • ${if (firebaseUser != null) "Cloud" else "Local"}",
                   )
                 }
                 Row(
                   verticalAlignment = Alignment.CenterVertically,
-                  horizontalArrangement = Arrangement.spacedBy(4.dp),
+                  horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                  PulsingStatusDot(online = networkStatus.isOnline)
                   NeonBadge(
                     text = if (networkStatus.isOnline) "ON" else "OFF",
                     color = if (networkStatus.isOnline) EmeraldSuccess else AmberWarning,
@@ -330,7 +348,7 @@ fun VuzToolApp(
                   ) {
                     Icon(
                       imageVector = Icons.AutoMirrored.Filled.HelpOutline,
-                      contentDescription = VuzStrings.t(language, "Hướng dẫn sử dụng", "User Guide"),
+                      contentDescription = VuzStrings.t(language, "Hướng dẫn", "Guide"),
                       tint = NeonCyan,
                     )
                   }
@@ -339,8 +357,16 @@ fun VuzToolApp(
               }
             }
 
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-              when (currentDest) {
+            AnimatedContent(
+              targetState = currentDest,
+              transitionSpec = {
+                (fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 16 }) togetherWith
+                  (fadeOut(tween(160)) + slideOutHorizontally(tween(160)) { -it / 24 })
+              },
+              label = "main_nav_anim",
+              modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) { dest ->
+              when (dest) {
                 MainDestination.HOME -> DashboardScreen(
                   session = activeSession,
                   language = language,
@@ -568,6 +594,9 @@ fun VuzToolApp(
         }
       }
     }
+        }
+      }
+    }
   }
 
   recoveryCodes?.let { codes ->
@@ -629,8 +658,8 @@ fun VuzToolApp(
           Text(
             VuzStrings.t(
               language,
-              "1. Hằng ngày & Kho bảo mật:\n• Tạo ghi chú thường hoặc bật 'AES-GCM Encrypt' để bảo vệ mật khẩu/bí mật bằng Android Keystore.\n• Theo dõi Việc làm, Hạn hoàn thành, Chi tiêu hằng tháng và sử dụng Máy tính khoa học, Đổi đơn vị, Bấm giờ, Quét/Tạo QR.\n\n2. Đồng bộ Firebase & Ngoại tuyến:\n• Mọi dữ liệu luôn lưu cục bộ trên máy trước. Đăng nhập Google ở tab Tài khoản để đồng bộ hai chiều lên Cloud Firestore.\n\n3. Trợ lý AI (Firebase AI + BYOK):\n• Dùng ngay Firebase AI (Gemini) không cần khóa API khi có mạng, hoặc chọn Local Engine ngoại tuyến, hoặc nhập khóa BYOK trong mục 'AI / BYOK'.\n\n4. Trung tâm Online & 67 Công cụ:\n• Mở Menu (góc trên trái) để vào Trung tâm Trực tuyến (Speed Test, làm sạch URL, IP/DNS/SSL) hoặc Cài đặt (Xuất JSON, Dọn Cache, Xóa dữ liệu).",
-              "1. Daily Organizer & Encrypted Vault:\n• Store quick notes or enable AES-GCM encryption via Android Keystore.\n• Manage To-dos, Budgets, Scientific Calculator, Unit Converter, Timer, and QR Scanner/Generator.\n\n2. Firebase Sync & Offline-First:\n• Everything works offline in Room first. Sign in with Google in Profile for two-way Cloud Firestore sync.\n\n3. AI Hub (Firebase AI + BYOK):\n• Use Firebase AI (Gemini) zero-key online, Local Engine offline, or personal BYOK keys.\n\n4. Online Center & 67 Tools:\n• Open the top-left Menu drawer for Online Center (Speed Test, URL Cleaner, IP/DNS/SSL) and Settings (JSON export, Cache cleaner, Wipe data).",
+              "• Hằng ngày: Ghi chú (có khóa AES-GCM), Việc làm, Thu/chi, Máy tính, Đổi đơn vị, Bấm giờ, QR.\n• Đồng bộ Cloud: Dữ liệu lưu máy trước; đăng nhập Google tại Tài khoản để đồng bộ Firestore.\n• Trợ lý AI: Dùng Firebase AI khi có mạng, Local Engine khi ngoại tuyến hoặc nhập khóa BYOK.\n• Menu trái: Mở Trung tâm Online, Danh mục 67 công cụ và Cài đặt sao lưu.",
+              "• Daily: Notes (AES-GCM lock), To-dos, Budget, Calc, Units, Timer, QR.\n• Cloud Sync: Offline-first storage; link Google in Profile for Firestore sync.\n• AI Hub: Firebase AI online, Local Engine offline, or custom BYOK keys.\n• Drawer Menu: Access Online Center, 67 Pro Tools, and Backup Settings.",
             ),
             style = MaterialTheme.typography.bodySmall,
             color = TextPrimary,

@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -60,14 +63,13 @@ fun AiAssistantScreen(
 
   val activeDefault = aiConfigs.firstOrNull { it.isDefault }
     ?: aiConfigs.firstOrNull { it.providerId == AiProvider.FIREBASE_AI.id }
-  val fallback = aiConfigs.firstOrNull { it.isFallback }
   val primaryProvider = AiProvider.fromId(activeDefault?.providerId ?: AiProvider.FIREBASE_AI.id)
 
   val quickTemplates = listOf(
-    VuzStrings.t(language, "Tóm tắt nội dung sau:", "Summarize the following:") to VuzStrings.t(language, "Tóm tắt", "Summarize"),
-    VuzStrings.t(language, "Giải thích dễ hiểu cho người mới:", "Explain simply for beginners:") to VuzStrings.t(language, "Học tập", "Explain"),
-    VuzStrings.t(language, "Lập kế hoạch 5 bước cho:", "Create a 5-step plan for:") to VuzStrings.t(language, "Lập kế hoạch", "Plan"),
-    VuzStrings.t(language, "Hướng dẫn dùng công cụ Vuz để kiểm tra DNS và SSL", "Guide me on using Vuz DNS and SSL tools") to VuzStrings.t(language, "Hướng dẫn Tool", "Tool Guide"),
+    VuzStrings.t(language, "Tóm tắt:", "Summarize:") to VuzStrings.t(language, "Tóm tắt", "Summarize"),
+    VuzStrings.t(language, "Giải thích ngắn gọn:", "Explain briefly:") to VuzStrings.t(language, "Giải thích", "Explain"),
+    VuzStrings.t(language, "Lập kế hoạch 5 bước:", "5-step plan:") to VuzStrings.t(language, "Kế hoạch", "Plan"),
+    VuzStrings.t(language, "Hướng dẫn kiểm tra DNS/SSL", "DNS/SSL check guide") to VuzStrings.t(language, "Hướng dẫn", "Guide"),
   )
 
   Column(
@@ -84,13 +86,23 @@ fun AiAssistantScreen(
     ) {
       Column(modifier = Modifier.weight(1f)) {
         Text(
-          text = "AI HUB • FIREBASE AI & BYOK",
+          text = primaryProvider.displayName,
           style = MaterialTheme.typography.titleMedium,
           color = TextPrimary,
         )
         Text(
-          text = "${primaryProvider.displayName} (${activeDefault?.selectedModel ?: primaryProvider.defaultModel})" +
-            if (fallback != null) " • Fallback: ${fallback.providerId.uppercase()}" else "",
+          text = buildString {
+            append(activeDefault?.selectedModel ?: primaryProvider.defaultModel)
+            append(" • ")
+            append(
+              when {
+                primaryProvider == AiProvider.LOCAL -> VuzStrings.t(language, "Ngoại tuyến", "Offline")
+                !isOnline -> VuzStrings.t(language, "Cần mạng", "Needs net")
+                primaryProvider == AiProvider.FIREBASE_AI -> VuzStrings.t(language, "Cần Internet", "Online")
+                else -> "BYOK"
+              }
+            )
+          },
           style = MaterialTheme.typography.labelSmall,
           color = NeonCyan,
         )
@@ -103,67 +115,11 @@ fun AiAssistantScreen(
         ) {
           Icon(Icons.Filled.Tune, contentDescription = null, modifier = Modifier.size(16.dp), tint = ElectricPurple)
           Spacer(Modifier.width(4.dp))
-          Text("AI / BYOK", color = ElectricPurple)
+          Text("AI", color = ElectricPurple)
         }
         IconButton(onClick = onClearChat, modifier = Modifier.size(48.dp)) {
           Icon(Icons.Filled.DeleteSweep, contentDescription = "Clear chat", tint = TextSecondary)
         }
-      }
-    }
-
-    // Network & API Cost Transparency Notice
-    Spacer(Modifier.height(6.dp))
-    Surface(
-      color = SurfaceDark,
-      shape = RoundedCornerShape(10.dp),
-      border = BorderStroke(
-        1.dp,
-        when {
-          primaryProvider == AiProvider.LOCAL -> EmeraldSuccess.copy(alpha = 0.45f)
-          !isOnline -> AmberWarning.copy(alpha = 0.55f)
-          primaryProvider == AiProvider.FIREBASE_AI -> NeonCyan.copy(alpha = 0.4f)
-          else -> ElectricPurple.copy(alpha = 0.45f)
-        },
-      ),
-      modifier = Modifier.fillMaxWidth(),
-    ) {
-      Row(
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Icon(
-          imageVector = if (primaryProvider == AiProvider.LOCAL) Icons.Filled.OfflineBolt else if (isOnline) Icons.Filled.Cloud else Icons.Filled.CloudOff,
-          contentDescription = null,
-          tint = if (primaryProvider == AiProvider.LOCAL || isOnline) NeonCyan else AmberWarning,
-          modifier = Modifier.size(16.dp),
-        )
-        Text(
-          text = when {
-            primaryProvider == AiProvider.LOCAL -> VuzStrings.t(
-              language,
-              "Đang dùng Local Engine (Ngoại tuyến • Miễn phí).",
-              "Using Local Engine (Offline • Free).",
-            )
-            !isOnline -> VuzStrings.t(
-              language,
-              "Đang ngoại tuyến — AI đám mây cần Internet (hoặc tự chuyển Local).",
-              "Offline — Cloud AI requires Internet (or falls back to Local).",
-            )
-            primaryProvider == AiProvider.FIREBASE_AI -> VuzStrings.t(
-              language,
-              "Firebase AI (Gemini • Không cần API Key • Cần Internet, tuân theo hạn mức Firebase).",
-              "Firebase AI (Gemini • Zero API Key • Requires Internet, subject to Firebase quota).",
-            )
-            else -> VuzStrings.t(
-              language,
-              "Đang dùng BYOK (${primaryProvider.displayName}) — Cần Internet & có thể phát sinh phí API của bạn.",
-              "Using BYOK (${primaryProvider.displayName}) — Requires Internet & uses your own API billing.",
-            )
-          },
-          style = MaterialTheme.typography.labelSmall,
-          color = TextSecondary,
-        )
       }
     }
 
@@ -197,14 +153,14 @@ fun AiAssistantScreen(
     ) {
       if (messages.isEmpty() && streamingText == null) {
         item {
-          CyberCard(accentColor = NeonCyan) {
+          CyberCard(accentColor = SurfaceBorder) {
             Text(
               text = VuzStrings.t(
                 language,
-                "Hỏi đáp thường ngày, tóm tắt văn bản, lập kế hoạch, giải thích bài học, tạo lệnh Termux/Python hoặc nhờ Agent chạy công cụ (có xác nhận an toàn).",
-                "Ask everyday questions, summarize text, plan tasks, study concepts, build Termux/Python commands, or run risk-gated Agent tools.",
+                "Hỏi đáp, tóm tắt, lập kế hoạch hoặc chạy công cụ qua Agent.",
+                "Ask questions, summarize, plan, or run tools via Agent.",
               ),
-              style = MaterialTheme.typography.bodyMedium,
+              style = MaterialTheme.typography.bodySmall,
               color = TextSecondary,
             )
           }
@@ -214,13 +170,10 @@ fun AiAssistantScreen(
       items(messages, key = { it.id }) { msg ->
         val isUser = msg.role == "user"
         Surface(
-          modifier = Modifier.fillMaxWidth(),
+          modifier = Modifier.fillMaxWidth().animateItem(),
           color = if (isUser) SurfaceElevated else SurfaceDark,
           shape = RoundedCornerShape(14.dp),
-          border = BorderStroke(
-            1.dp,
-            if (isUser) ElectricPurple.copy(alpha = 0.5f) else NeonCyan.copy(alpha = 0.35f),
-          ),
+          border = BorderStroke(1.dp, SurfaceBorder),
         ) {
           Column(modifier = Modifier.padding(12.dp)) {
             Row(
@@ -229,7 +182,7 @@ fun AiAssistantScreen(
               verticalAlignment = Alignment.CenterVertically,
             ) {
               NeonBadge(
-                text = if (isUser) "YOU (${msg.mode})" else "${msg.providerUsed.ifBlank { "AI" }} • ${msg.mode}",
+                text = if (isUser) "YOU" else msg.providerUsed.ifBlank { "AI" },
                 color = if (isUser) ElectricPurple else NeonCyan,
               )
               if (msg.tokensUsed > 0) {
@@ -243,7 +196,6 @@ fun AiAssistantScreen(
               color = if (msg.mode == AiMode.TERMINAL.name && !isUser) EmeraldSuccess else TextPrimary,
             )
 
-            // Agent Proposed Tool Card (Risk-Gated Execution)
             val proposedId = msg.proposedToolId
             if (proposedId != null && !msg.toolExecuted) {
               val def = ToolDefinitions.find(proposedId)
@@ -252,31 +204,26 @@ fun AiAssistantScreen(
                 Surface(
                   color = ObsidianBg,
                   shape = RoundedCornerShape(10.dp),
-                  border = BorderStroke(1.dp, AmberWarning.copy(alpha = 0.6f)),
+                  border = BorderStroke(1.dp, AmberWarning.copy(alpha = 0.4f)),
                 ) {
                   Column(modifier = Modifier.padding(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                       Icon(Icons.Filled.Build, contentDescription = null, tint = AmberWarning, modifier = Modifier.size(16.dp))
                       Text(
                         text = if (language == AppLanguage.VI) def.nameVi else def.nameEn,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleSmall,
                         color = TextPrimary,
                       )
                     }
                     Spacer(Modifier.height(4.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                      RiskBadge(def.risk, language)
-                      Text(msg.proposedParamsJson ?: "{}", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                    }
+                    RiskBadge(def.risk, language)
                     Spacer(Modifier.height(8.dp))
                     Button(
                       onClick = { onApproveAgentTool(msg) },
                       colors = ButtonDefaults.buttonColors(containerColor = EmeraldSuccess, contentColor = ObsidianBg),
                       modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     ) {
-                      Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
-                      Spacer(Modifier.width(6.dp))
-                      Text(VuzStrings.t(language, "Xác nhận & chạy công cụ", "Approve & Execute Tool"))
+                      Text(VuzStrings.t(language, "Xác nhận chạy", "Run Tool"))
                     }
                   }
                 }
@@ -292,10 +239,10 @@ fun AiAssistantScreen(
             modifier = Modifier.fillMaxWidth(),
             color = SurfaceDark,
             shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.65f)),
+            border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.4f)),
           ) {
             Column(modifier = Modifier.padding(12.dp)) {
-              NeonBadge(text = "Firebase AI • LIVE", color = NeonCyan)
+              NeonBadge(text = "LIVE", color = NeonCyan)
               Spacer(Modifier.height(6.dp))
               Text(text = streamingText, style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
             }
@@ -304,9 +251,11 @@ fun AiAssistantScreen(
       }
     }
 
-    if (isSending) {
-      LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = NeonCyan)
-      Spacer(Modifier.height(6.dp))
+    AnimatedVisibility(visible = isSending, enter = fadeIn(), exit = fadeOut()) {
+      Column {
+        LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = NeonCyan)
+        Spacer(Modifier.height(6.dp))
+      }
     }
 
     Row(
@@ -319,15 +268,7 @@ fun AiAssistantScreen(
       OutlinedTextField(
         value = input,
         onValueChange = { input = it },
-        placeholder = {
-          Text(
-            when (mode) {
-              AiMode.CHAT -> VuzStrings.t(language, "Hỏi trợ lý AI...", "Ask AI assistant...")
-              AiMode.TERMINAL -> VuzStrings.t(language, "Yêu cầu lệnh Termux/Python...", "Describe Termux/Python command...")
-              AiMode.AGENT -> VuzStrings.t(language, "Giao tác vụ cho Agent...", "Assign task to Agent...")
-            }
-          )
-        },
+        placeholder = { Text(VuzStrings.t(language, "Nhập câu hỏi...", "Message...")) },
         maxLines = 3,
         modifier = Modifier.weight(1f).testTag("ai_chat_input"),
       )
@@ -378,27 +319,15 @@ private fun ByokSettingsDialog(
   AlertDialog(
     onDismissRequest = onDismiss,
     containerColor = SurfaceDark,
-    title = {
-      Text(VuzStrings.t(language, "Cấu hình AI & BYOK", "AI Providers & BYOK"), color = TextPrimary)
-    },
+    title = { Text(VuzStrings.t(language, "Nhà cung cấp AI", "AI Provider"), color = TextPrimary) },
     text = {
       Column(
         modifier = Modifier
           .fillMaxWidth()
-          .heightIn(max = 480.dp)
+          .heightIn(max = 460.dp)
           .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp),
       ) {
-        Text(
-          VuzStrings.t(
-            language,
-            "Firebase AI dùng App Check, không cần khóa API. Các khóa BYOK cá nhân được mã hóa AES-256-GCM trong Android Keystore.",
-            "Firebase AI works without an API key via App Check. Personal BYOK keys are encrypted via AES-256-GCM in Android Keystore.",
-          ),
-          style = MaterialTheme.typography.bodySmall,
-          color = EmeraldSuccess,
-        )
-
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
           AiProvider.entries.chunked(2).forEach { pair ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -418,22 +347,11 @@ private fun ByokSettingsDialog(
           }
         }
 
-        if (cfg != null) {
-          Text(
-            text = "Key: ${cfg.keyMask.ifBlank { if (selectedProvider == AiProvider.FIREBASE_AI) "App Check" else "(none)" }} • Tokens: ${cfg.promptTokens + cfg.completionTokens}",
-            style = MaterialTheme.typography.labelSmall,
-            color = NeonCyan,
-          )
-          if (cfg.testStatus.isNotBlank()) {
-            Text(text = cfg.testStatus, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-          }
-        }
-
         if (selectedProvider != AiProvider.LOCAL && selectedProvider != AiProvider.FIREBASE_AI) {
           OutlinedTextField(
             value = newApiKey,
             onValueChange = { newApiKey = it },
-            label = { Text(VuzStrings.t(language, "Nhập khóa API mới (để trống = giữ nguyên)", "New API Key (blank = keep existing)")) },
+            label = { Text(VuzStrings.t(language, "API Key (mã hóa Keystore)", "API Key")) },
             visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
             trailingIcon = {
               IconButton(onClick = { showKey = !showKey }) {
@@ -476,7 +394,7 @@ private fun ByokSettingsDialog(
           OutlinedTextField(
             value = baseUrl,
             onValueChange = { baseUrl = it },
-            label = { Text("Base URL (HTTPS / localhost)") },
+            label = { Text("Base URL") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
           )
@@ -490,7 +408,7 @@ private fun ByokSettingsDialog(
               if (it) setFallback = false
             },
           )
-          Text(VuzStrings.t(language, "Đặt làm mặc định (Primary)", "Set as Default (Primary)"), color = TextPrimary)
+          Text(VuzStrings.t(language, "Mặc định", "Default"), color = TextPrimary)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
           Checkbox(
@@ -500,14 +418,11 @@ private fun ByokSettingsDialog(
               if (it) setDefault = false
             },
           )
-          Text(VuzStrings.t(language, "Đặt làm dự phòng (Fallback)", "Set as Fallback"), color = TextPrimary)
+          Text(VuzStrings.t(language, "Dự phòng", "Fallback"), color = TextPrimary)
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          OutlinedButton(
-            onClick = { onTest(selectedProvider.id) },
-            modifier = Modifier.weight(1f),
-          ) {
+          OutlinedButton(onClick = { onTest(selectedProvider.id) }, modifier = Modifier.weight(1f)) {
             Text(VuzStrings.t(language, "Kiểm tra", "Test"))
           }
           if (selectedProvider != AiProvider.LOCAL && selectedProvider != AiProvider.FIREBASE_AI && !cfg?.keyMask.isNullOrBlank()) {
@@ -518,7 +433,7 @@ private fun ByokSettingsDialog(
               },
               colors = ButtonDefaults.outlinedButtonColors(contentColor = RoseDanger),
             ) {
-              Text(VuzStrings.t(language, "Xóa Key", "Delete Key"))
+              Text(VuzStrings.t(language, "Xóa Key", "Delete"))
             }
           }
         }
@@ -536,13 +451,11 @@ private fun ByokSettingsDialog(
         )
         newApiKey = ""
       }) {
-        Text(VuzStrings.t(language, "Lưu cấu hình", "Save"))
+        Text(VuzStrings.t(language, "Lưu", "Save"))
       }
     },
     dismissButton = {
-      TextButton(onClick = onDismiss) {
-        Text(VuzStrings.t(language, "Đóng", "Close"))
-      }
+      TextButton(onClick = onDismiss) { Text(VuzStrings.t(language, "Đóng", "Close")) }
     },
   )
 }

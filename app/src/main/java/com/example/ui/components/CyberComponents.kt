@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -11,9 +13,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -39,22 +42,22 @@ fun VuzLogoHeader(
   Row(
     modifier = modifier,
     verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
   ) {
     Image(
       painter = painterResource(id = R.drawable.vuz_tool_icon),
       contentDescription = "Vuz Tool Logo",
       contentScale = ContentScale.Crop,
       modifier = Modifier
-        .size(40.dp)
+        .size(38.dp)
         .clip(RoundedCornerShape(10.dp))
-        .border(1.dp, VuzRed.copy(alpha = 0.7f), RoundedCornerShape(10.dp)),
+        .border(1.dp, SurfaceBorder, RoundedCornerShape(10.dp)),
     )
     Column {
       Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
           text = "VUZ TOOL",
-          style = MaterialTheme.typography.titleLarge,
+          style = MaterialTheme.typography.titleMedium,
           color = TextPrimary,
           fontWeight = FontWeight.Bold,
         )
@@ -74,6 +77,31 @@ fun VuzLogoHeader(
 }
 
 @Composable
+fun PulsingStatusDot(
+  online: Boolean,
+  modifier: Modifier = Modifier,
+) {
+  val color = if (online) EmeraldSuccess else AmberWarning
+  val transition = rememberInfiniteTransition(label = "status_pulse")
+  val pulseAlpha by transition.animateFloat(
+    initialValue = 0.45f,
+    targetValue = 1f,
+    animationSpec = infiniteRepeatable(
+      animation = tween(1100, easing = FastOutSlowInEasing),
+      repeatMode = RepeatMode.Reverse,
+    ),
+    label = "dot_alpha",
+  )
+  Box(
+    modifier = modifier
+      .size(8.dp)
+      .alpha(if (online) pulseAlpha else 0.9f)
+      .clip(CircleShape)
+      .background(color),
+  )
+}
+
+@Composable
 fun LanguageToggleButton(
   language: AppLanguage,
   onToggle: () -> Unit,
@@ -84,8 +112,8 @@ fun LanguageToggleButton(
     modifier = modifier
       .heightIn(min = 48.dp)
       .testTag("language_toggle_button"),
-    border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.5f)),
-    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+    border = BorderStroke(1.dp, SurfaceBorder),
+    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
   ) {
     Icon(
       imageVector = Icons.Filled.Translate,
@@ -93,11 +121,11 @@ fun LanguageToggleButton(
       tint = NeonCyan,
       modifier = Modifier.size(16.dp),
     )
-    Spacer(Modifier.width(6.dp))
+    Spacer(Modifier.width(5.dp))
     Text(
       text = language.label,
-      style = MaterialTheme.typography.labelLarge,
-      color = NeonCyan,
+      style = MaterialTheme.typography.labelMedium,
+      color = TextPrimary,
     )
   }
 }
@@ -109,14 +137,16 @@ fun CyberCard(
   content: @Composable ColumnScope.() -> Unit,
 ) {
   Surface(
-    modifier = modifier.fillMaxWidth(),
+    modifier = modifier
+      .fillMaxWidth()
+      .animateContentSize(animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)),
     color = SurfaceDark,
     shape = RoundedCornerShape(16.dp),
-    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.55f)),
-    tonalElevation = 2.dp,
+    border = BorderStroke(1.dp, accentColor.copy(alpha = if (accentColor == SurfaceBorder) 0.7f else 0.3f)),
+    tonalElevation = 1.dp,
   ) {
     Column(
-      modifier = Modifier.padding(16.dp),
+      modifier = Modifier.padding(14.dp),
       content = content,
     )
   }
@@ -130,15 +160,15 @@ fun NeonBadge(
 ) {
   Surface(
     modifier = modifier,
-    color = color.copy(alpha = 0.14f),
+    color = color.copy(alpha = 0.12f),
     shape = RoundedCornerShape(6.dp),
-    border = BorderStroke(1.dp, color.copy(alpha = 0.45f)),
+    border = BorderStroke(1.dp, color.copy(alpha = 0.28f)),
   ) {
     Text(
       text = text,
       style = MaterialTheme.typography.labelSmall,
       color = color,
-      modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+      modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
       maxLines = 1,
       overflow = TextOverflow.Ellipsis,
     )
@@ -164,21 +194,29 @@ fun CyberBarChart(
   modifier: Modifier = Modifier,
   barColor: Color = NeonCyan,
 ) {
-  CyberCard(modifier = modifier, accentColor = barColor.copy(alpha = 0.5f)) {
+  var revealed by remember { mutableStateOf(false) }
+  LaunchedEffect(Unit) { revealed = true }
+  val animProgress by animateFloatAsState(
+    targetValue = if (revealed) 1f else 0f,
+    animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessLow),
+    label = "bar_chart_reveal",
+  )
+
+  CyberCard(modifier = modifier, accentColor = SurfaceBorder) {
     Text(text = title, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(10.dp))
     val maxVal = (entries.maxOfOrNull { it.second } ?: 1).coerceAtLeast(1)
     Canvas(
       modifier = Modifier
         .fillMaxWidth()
-        .height(120.dp),
+        .height(104.dp),
     ) {
       if (entries.isEmpty()) return@Canvas
       val count = entries.size
       val spacing = 12.dp.toPx()
       val barWidth = ((size.width - spacing * (count + 1)) / count).coerceAtLeast(8f)
       entries.forEachIndexed { idx, (_, value) ->
-        val ratio = value.toFloat() / maxVal.toFloat()
+        val ratio = (value.toFloat() / maxVal.toFloat()) * animProgress
         val barH = (size.height * ratio).coerceAtLeast(6f)
         val x = spacing + idx * (barWidth + spacing)
         val y = size.height - barH
@@ -218,10 +256,12 @@ fun TerminalOutputBox(
   modifier: Modifier = Modifier,
 ) {
   Surface(
-    modifier = modifier.fillMaxWidth(),
+    modifier = modifier
+      .fillMaxWidth()
+      .animateContentSize(animationSpec = spring(dampingRatio = 0.85f)),
     color = ObsidianBg,
     shape = RoundedCornerShape(12.dp),
-    border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.35f)),
+    border = BorderStroke(1.dp, SurfaceBorder),
   ) {
     Column(modifier = Modifier.padding(12.dp)) {
       Row(

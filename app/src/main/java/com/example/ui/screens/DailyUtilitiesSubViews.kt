@@ -7,6 +7,12 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -63,7 +69,7 @@ fun CalculatorUtilityCard(language: AppLanguage) {
     )
   }
 
-  CyberCard(accentColor = NeonCyan) {
+  CyberCard(accentColor = SurfaceBorder) {
     Row(
       modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.SpaceBetween,
@@ -72,7 +78,7 @@ fun CalculatorUtilityCard(language: AppLanguage) {
       Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(Icons.Filled.Calculate, contentDescription = null, tint = NeonCyan)
         Text(
-          text = VuzStrings.t(language, "Máy tính đa năng", "Scientific Calculator"),
+          text = VuzStrings.t(language, "Máy tính", "Calculator"),
           style = MaterialTheme.typography.titleMedium,
           color = TextPrimary,
         )
@@ -211,11 +217,11 @@ fun UnitConverterUtilityCard(language: AppLanguage) {
     DailyMathAndUnitEngine.formatNumber(DailyMathAndUnitEngine.convertUnit(category, numeric, fromId, toId))
   }
 
-  CyberCard(accentColor = ElectricPurple) {
+  CyberCard(accentColor = SurfaceBorder) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       Icon(Icons.Filled.SwapHoriz, contentDescription = null, tint = ElectricPurple)
       Text(
-        text = VuzStrings.t(language, "Chuyển đổi đơn vị", "Unit Converter"),
+        text = VuzStrings.t(language, "Đổi đơn vị", "Unit Converter"),
         style = MaterialTheme.typography.titleMedium,
         color = TextPrimary,
       )
@@ -268,7 +274,7 @@ fun UnitConverterUtilityCard(language: AppLanguage) {
     Surface(
       color = ObsidianBg,
       shape = RoundedCornerShape(12.dp),
-      border = BorderStroke(1.dp, ElectricPurple.copy(alpha = 0.5f)),
+      border = BorderStroke(1.dp, SurfaceBorder),
       modifier = Modifier.fillMaxWidth(),
     ) {
       Row(
@@ -358,7 +364,7 @@ fun TimerAndStopwatchCard(language: AppLanguage) {
     return "%02d:%02d".format(m, s)
   }
 
-  CyberCard(accentColor = EmeraldSuccess) {
+  CyberCard(accentColor = SurfaceBorder) {
     Row(
       modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.SpaceBetween,
@@ -372,7 +378,7 @@ fun TimerAndStopwatchCard(language: AppLanguage) {
         !ReminderNotifier.hasNotificationPermission(context)
       ) {
         TextButton(onClick = { notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
-          Text(VuzStrings.t(language, "Bật thông báo", "Enable Alerts"), color = AmberWarning)
+          Text(VuzStrings.t(language, "Thông báo", "Alerts"), color = AmberWarning)
         }
       }
     }
@@ -389,103 +395,113 @@ fun TimerAndStopwatchCard(language: AppLanguage) {
         selected = !isStopwatch,
         onClick = { isStopwatch = false },
         shape = SegmentedButtonDefaults.itemShape(1, 2),
-        label = { Text(VuzStrings.t(language, "Đếm ngược / Pomodoro", "Countdown / Focus")) },
+        label = { Text(VuzStrings.t(language, "Đếm ngược", "Countdown")) },
       )
     }
 
     Spacer(Modifier.height(14.dp))
-    if (isStopwatch) {
-      Text(
-        text = formatStopwatch(swElapsedMs),
-        style = MaterialTheme.typography.displaySmall,
-        color = NeonCyan,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.align(Alignment.CenterHorizontally),
-      )
-      Spacer(Modifier.height(12.dp))
-      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
-          onClick = { swRunning = !swRunning },
-          modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-          colors = ButtonDefaults.buttonColors(
-            containerColor = if (swRunning) AmberWarning else EmeraldSuccess,
-            contentColor = ObsidianBg,
-          ),
-        ) {
-          Text(if (swRunning) VuzStrings.t(language, "Tạm dừng", "Pause") else VuzStrings.t(language, "Bắt đầu", "Start"))
-        }
-        OutlinedButton(
-          onClick = { if (swElapsedMs > 0L) swLaps = (listOf(swElapsedMs) + swLaps).take(8) },
-          modifier = Modifier.heightIn(min = 48.dp),
-        ) {
-          Text(VuzStrings.t(language, "Vòng", "Lap"))
-        }
-        OutlinedButton(
-          onClick = { swRunning = false; swElapsedMs = 0L; swLaps = emptyList() },
-          modifier = Modifier.heightIn(min = 48.dp),
-        ) {
-          Text(VuzStrings.t(language, "Đặt lại", "Reset"))
-        }
-      }
-      if (swLaps.isNotEmpty()) {
-        Spacer(Modifier.height(8.dp))
-        swLaps.forEachIndexed { idx, lap ->
+    AnimatedContent(
+      targetState = isStopwatch,
+      transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+      label = "timer_mode_anim",
+    ) { stopwatchMode ->
+      Column(modifier = Modifier.fillMaxWidth()) {
+        if (stopwatchMode) {
           Text(
-            text = "#${swLaps.size - idx}: ${formatStopwatch(lap)}",
-            style = MaterialTheme.typography.labelSmall,
-            color = TextSecondary,
+            text = formatStopwatch(swElapsedMs),
+            style = MaterialTheme.typography.displaySmall,
+            color = NeonCyan,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
           )
-        }
-      }
-    } else {
-      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf(1, 5, 15, 25, 45).forEach { mins ->
-          FilterChip(
-            selected = cdTotalSec == mins * 60,
-            onClick = {
-              cdRunning = false
-              cdTotalSec = mins * 60
-              cdRemainingSec = mins * 60
-            },
-            label = { Text("${mins}m") },
+          Spacer(Modifier.height(12.dp))
+          Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+              onClick = { swRunning = !swRunning },
+              modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+              colors = ButtonDefaults.buttonColors(
+                containerColor = if (swRunning) AmberWarning else EmeraldSuccess,
+                contentColor = ObsidianBg,
+              ),
+            ) {
+              Text(if (swRunning) VuzStrings.t(language, "Tạm dừng", "Pause") else VuzStrings.t(language, "Bắt đầu", "Start"))
+            }
+            OutlinedButton(
+              onClick = { if (swElapsedMs > 0L) swLaps = (listOf(swElapsedMs) + swLaps).take(8) },
+              modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+              Text(VuzStrings.t(language, "Vòng", "Lap"))
+            }
+            OutlinedButton(
+              onClick = { swRunning = false; swElapsedMs = 0L; swLaps = emptyList() },
+              modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+              Text(VuzStrings.t(language, "Đặt lại", "Reset"))
+            }
+          }
+          if (swLaps.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            swLaps.forEachIndexed { idx, lap ->
+              Text(
+                text = "#${swLaps.size - idx}: ${formatStopwatch(lap)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = TextSecondary,
+              )
+            }
+          }
+        } else {
+          val targetCdRatio = if (cdTotalSec > 0) cdRemainingSec.toFloat() / cdTotalSec.toFloat() else 0f
+          val animatedCdRatio by animateFloatAsState(targetValue = targetCdRatio, animationSpec = tween(250), label = "cd_prog")
+          Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(1, 5, 15, 25, 45).forEach { mins ->
+              FilterChip(
+                selected = cdTotalSec == mins * 60,
+                onClick = {
+                  cdRunning = false
+                  cdTotalSec = mins * 60
+                  cdRemainingSec = mins * 60
+                },
+                label = { Text("${mins}m") },
+              )
+            }
+          }
+          Spacer(Modifier.height(10.dp))
+          Text(
+            text = formatCountdown(cdRemainingSec),
+            style = MaterialTheme.typography.displaySmall,
+            color = EmeraldSuccess,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
           )
-        }
-      }
-      Spacer(Modifier.height(10.dp))
-      Text(
-        text = formatCountdown(cdRemainingSec),
-        style = MaterialTheme.typography.displaySmall,
-        color = EmeraldSuccess,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.align(Alignment.CenterHorizontally),
-      )
-      Spacer(Modifier.height(8.dp))
-      LinearProgressIndicator(
-        progress = { if (cdTotalSec > 0) cdRemainingSec.toFloat() / cdTotalSec.toFloat() else 0f },
-        modifier = Modifier.fillMaxWidth(),
-        color = EmeraldSuccess,
-        trackColor = SurfaceBorder,
-      )
-      Spacer(Modifier.height(12.dp))
-      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
-          onClick = {
-            if (cdRemainingSec == 0) cdRemainingSec = cdTotalSec
-            cdRunning = !cdRunning
-          },
-          modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-          colors = ButtonDefaults.buttonColors(
-            containerColor = if (cdRunning) AmberWarning else EmeraldSuccess,
-            contentColor = ObsidianBg,
-          ),
-        ) {
-          Text(if (cdRunning) VuzStrings.t(language, "Tạm dừng", "Pause") else VuzStrings.t(language, "Bắt đầu", "Start"))
-        }
-        OutlinedButton(
-          onClick = { cdRunning = false; cdRemainingSec = cdTotalSec },
-          modifier = Modifier.heightIn(min = 48.dp),
-        ) {
-          Text(VuzStrings.t(language, "Đặt lại", "Reset"))
+          Spacer(Modifier.height(8.dp))
+          LinearProgressIndicator(
+            progress = { animatedCdRatio },
+            modifier = Modifier.fillMaxWidth(),
+            color = EmeraldSuccess,
+            trackColor = SurfaceBorder,
+          )
+          Spacer(Modifier.height(12.dp))
+          Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+              onClick = {
+                if (cdRemainingSec == 0) cdRemainingSec = cdTotalSec
+                cdRunning = !cdRunning
+              },
+              modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+              colors = ButtonDefaults.buttonColors(
+                containerColor = if (cdRunning) AmberWarning else EmeraldSuccess,
+                contentColor = ObsidianBg,
+              ),
+            ) {
+              Text(if (cdRunning) VuzStrings.t(language, "Tạm dừng", "Pause") else VuzStrings.t(language, "Bắt đầu", "Start"))
+            }
+            OutlinedButton(
+              onClick = { cdRunning = false; cdRemainingSec = cdTotalSec },
+              modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+              Text(VuzStrings.t(language, "Đặt lại", "Reset"))
+            }
+          }
         }
       }
     }
@@ -505,7 +521,7 @@ fun ClipboardAndShareCard(
   }
   var draftText by remember { mutableStateOf("") }
 
-  CyberCard(accentColor = AmberWarning) {
+  CyberCard(accentColor = SurfaceBorder) {
     Row(
       modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.SpaceBetween,
@@ -514,7 +530,7 @@ fun ClipboardAndShareCard(
       Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(Icons.Filled.ContentPaste, contentDescription = null, tint = AmberWarning)
         Text(
-          text = VuzStrings.t(language, "Quản lý Clipboard & Chia sẻ", "Clipboard & Quick Share"),
+          text = VuzStrings.t(language, "Clipboard & Chia sẻ", "Clipboard & Share"),
           style = MaterialTheme.typography.titleMedium,
           color = TextPrimary,
         )

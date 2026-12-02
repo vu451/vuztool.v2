@@ -5,6 +5,9 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,6 +29,7 @@ import com.example.tools.SpeedTestResult
 import com.example.ui.ToolRunUiState
 import com.example.ui.components.CyberCard
 import com.example.ui.components.NeonBadge
+import com.example.ui.components.PulsingStatusDot
 import com.example.ui.components.TerminalOutputBox
 import com.example.ui.theme.*
 
@@ -53,70 +57,40 @@ fun OnlineCenterScreen(
     verticalArrangement = Arrangement.spacedBy(12.dp),
     contentPadding = PaddingValues(vertical = 12.dp),
   ) {
-    // Live Connection Card
     item {
-      CyberCard(accentColor = if (networkStatus.isOnline) EmeraldSuccess else AmberWarning) {
+      CyberCard(accentColor = SurfaceBorder) {
         Row(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.SpaceBetween,
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(
-              imageVector = if (networkStatus.isOnline) Icons.Filled.Wifi else Icons.Filled.CloudOff,
-              contentDescription = null,
-              tint = if (networkStatus.isOnline) EmeraldSuccess else AmberWarning,
+            PulsingStatusDot(online = networkStatus.isOnline)
+            Text(
+              text = if (networkStatus.isOnline) networkStatus.transportLabel else VuzStrings.t(language, "Ngoại tuyến", "Offline"),
+              style = MaterialTheme.typography.titleMedium,
+              color = TextPrimary,
             )
-            Column {
-              Text(
-                text = if (networkStatus.isOnline) {
-                  VuzStrings.t(language, "Đang trực tuyến (${networkStatus.transportLabel})", "Online (${networkStatus.transportLabel})")
-                } else {
-                  VuzStrings.t(language, "Đang ngoại tuyến", "Currently Offline")
-                },
-                style = MaterialTheme.typography.titleMedium,
-                color = TextPrimary,
-              )
-              Text(
-                text = if (settings.dataSaverMode && networkStatus.isMetered) {
-                  VuzStrings.t(language, "Chế độ Tiết kiệm dữ liệu đang bật (mạng đo dung lượng)", "Data Saver active on metered connection")
-                } else {
-                  VuzStrings.t(language, "Sẵn sàng cho các công cụ mạng & tra cứu", "Ready for real-time network diagnostics")
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary,
-              )
-            }
           }
-          NeonBadge(
-            text = if (networkStatus.isOnline) "ONLINE" else "OFFLINE",
-            color = if (networkStatus.isOnline) EmeraldSuccess else AmberWarning,
-          )
+          Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (settings.dataSaverMode && networkStatus.isMetered) {
+              NeonBadge(text = "DATA SAVER", color = AmberWarning)
+            }
+            NeonBadge(
+              text = if (networkStatus.isOnline) "ONLINE" else "OFFLINE",
+              color = if (networkStatus.isOnline) EmeraldSuccess else AmberWarning,
+            )
+          }
         }
       }
     }
 
-    // Speed Test Card
     item {
-      CyberCard(accentColor = NeonCyan) {
+      CyberCard(accentColor = SurfaceBorder) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           Icon(Icons.Filled.Speed, contentDescription = null, tint = NeonCyan)
-          Text(
-            text = VuzStrings.t(language, "Đo tốc độ mạng & Ping (Cloudflare)", "Internet Speed & Latency Test"),
-            style = MaterialTheme.typography.titleMedium,
-            color = TextPrimary,
-          )
+          Text(VuzStrings.t(language, "Đo tốc độ mạng", "Speed Test"), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
         }
-        Spacer(Modifier.height(6.dp))
-        Text(
-          text = VuzStrings.t(
-            language,
-            "Kiểm tra thực tế tải ~1.5 MB qua HTTPS Cloudflare để đo thông lượng Mbps và độ trễ.",
-            "Downloads ~1.5 MB over Cloudflare HTTPS to measure real Mbps throughput and ping.",
-          ),
-          style = MaterialTheme.typography.bodySmall,
-          color = TextSecondary,
-        )
         Spacer(Modifier.height(10.dp))
         Button(
           onClick = onRunSpeedTest,
@@ -126,34 +100,39 @@ fun OnlineCenterScreen(
           if (speedTestRunning) {
             CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = ObsidianBg)
             Spacer(Modifier.width(8.dp))
-            Text(VuzStrings.t(language, "Đang đo tốc độ...", "Measuring speed..."))
+            Text(VuzStrings.t(language, "Đang đo...", "Testing..."))
           } else {
             Icon(Icons.Filled.NetworkCheck, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text(VuzStrings.t(language, "Chạy đo tốc độ ngay", "Run Speed Test Now"))
+            Text(VuzStrings.t(language, "Bắt đầu đo (~1.5 MB)", "Run Speed Test (~1.5 MB)"))
           }
         }
-        speedTestResult?.let { res ->
-          Spacer(Modifier.height(10.dp))
-          TerminalOutputBox(
-            title = "Speed Test Report",
-            lines = listOf(
-              "Download" to "${"%.2f".format(res.downloadMbps)} Mbps",
-              "Ping" to "${res.latencyMs} ms",
-              "Transferred" to "${res.bytesTransferred / 1024} KB",
-              "Duration" to "${res.durationMs} ms",
-            ),
-            rawOutput = res.message,
-          )
+        AnimatedVisibility(
+          visible = speedTestResult != null,
+          enter = fadeIn() + expandVertically(),
+        ) {
+          speedTestResult?.let { res ->
+            Column {
+              Spacer(Modifier.height(10.dp))
+              TerminalOutputBox(
+                title = "Speed Test",
+                lines = listOf(
+                  "Download" to "${"%.2f".format(res.downloadMbps)} Mbps",
+                  "Ping" to "${res.latencyMs} ms",
+                  "Duration" to "${res.durationMs} ms",
+                ),
+                rawOutput = res.message,
+              )
+            }
+          }
         }
       }
     }
 
-    // Domain / Host Lookup Shortcuts
     item {
-      CyberCard(accentColor = ElectricPurple) {
+      CyberCard(accentColor = SurfaceBorder) {
         Text(
-          text = VuzStrings.t(language, "Tra cứu IP, DNS, Website & SSL", "Public IP, DNS, Website & SSL Lookup"),
+          text = VuzStrings.t(language, "Tra cứu Mạng & SSL", "IP, DNS, HTTP & SSL"),
           style = MaterialTheme.typography.titleMedium,
           color = TextPrimary,
         )
@@ -161,7 +140,7 @@ fun OnlineCenterScreen(
         OutlinedTextField(
           value = hostInput,
           onValueChange = { hostInput = it },
-          label = { Text(VuzStrings.t(language, "Tên miền mục tiêu", "Target Domain")) },
+          label = { Text(VuzStrings.t(language, "Tên miền", "Domain")) },
           singleLine = true,
           modifier = Modifier.fillMaxWidth(),
         )
@@ -175,7 +154,7 @@ fun OnlineCenterScreen(
               enabled = networkStatus.isOnline,
               modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) {
-              Text(VuzStrings.t(language, "IP Công khai", "Public IP"), maxLines = 1)
+              Text("IP", maxLines = 1)
             }
             FilledTonalButton(
               onClick = { onRunNetworkTool("net_dns_lookup", mapOf("host" to targetDomain)) },
@@ -189,7 +168,7 @@ fun OnlineCenterScreen(
               enabled = networkStatus.isOnline,
               modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) {
-              Text("SSL/TLS", maxLines = 1)
+              Text("SSL", maxLines = 1)
             }
           }
           Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -198,14 +177,14 @@ fun OnlineCenterScreen(
               enabled = networkStatus.isOnline,
               modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) {
-              Text("HTTP Headers", maxLines = 1)
+              Text("HTTP", maxLines = 1)
             }
             FilledTonalButton(
               onClick = { onRunNetworkTool("net_rdap_whois", mapOf("domain" to targetDomain)) },
               enabled = networkStatus.isOnline,
               modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) {
-              Text("RDAP / WHOIS", maxLines = 1)
+              Text("WHOIS", maxLines = 1)
             }
           }
         }
@@ -214,38 +193,35 @@ fun OnlineCenterScreen(
           Spacer(Modifier.height(10.dp))
           LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = NeonCyan)
         }
-        toolRunState.lastResult?.let { r ->
-          Spacer(Modifier.height(10.dp))
-          TerminalOutputBox(
-            title = r.toolId,
-            lines = r.rows,
-            rawOutput = r.rawOutput,
-          )
+        AnimatedVisibility(
+          visible = toolRunState.lastResult != null,
+          enter = fadeIn() + expandVertically(),
+        ) {
+          toolRunState.lastResult?.let { r ->
+            Column {
+              Spacer(Modifier.height(10.dp))
+              TerminalOutputBox(title = r.toolId, lines = r.rows, rawOutput = r.rawOutput)
+            }
+          }
         }
       }
     }
 
-    // URL Tracker Sanitizer
     item {
-      CyberCard(accentColor = EmeraldSuccess) {
+      CyberCard(accentColor = SurfaceBorder) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           Icon(Icons.Filled.CleaningServices, contentDescription = null, tint = EmeraldSuccess)
-          Text(
-            text = VuzStrings.t(language, "Làm sạch liên kết theo dõi (URL)", "URL Tracker Cleaner"),
-            style = MaterialTheme.typography.titleMedium,
-            color = TextPrimary,
-          )
+          Text(VuzStrings.t(language, "Làm sạch URL", "URL Cleaner"), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
         }
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
           value = urlInput,
           onValueChange = { urlInput = it },
-          label = { Text(VuzStrings.t(language, "Dán URL chứa utm_, fbclid, gclid...", "Paste URL with tracking parameters...")) },
-          maxLines = 3,
+          label = { Text("URL") },
+          maxLines = 2,
           modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(8.dp))
-        Text(VuzStrings.t(language, "URL sạch:", "Clean URL:"), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
         Text(cleanedUrl, style = MaterialTheme.typography.bodySmall, color = EmeraldSuccess, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -256,14 +232,14 @@ fun OnlineCenterScreen(
             },
             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
           ) {
-            Text(VuzStrings.t(language, "Sao chép URL sạch", "Copy Clean URL"))
+            Text(VuzStrings.t(language, "Chép", "Copy"))
           }
           if (cleanedUrl.startsWith("http")) {
             Button(
               onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(cleanedUrl))) } },
               modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) {
-              Text(VuzStrings.t(language, "Mở trình duyệt", "Open"))
+              Text(VuzStrings.t(language, "Mở", "Open"))
             }
           }
         }

@@ -1,5 +1,10 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -23,7 +28,6 @@ import com.example.R
 import com.example.data.model.AppLanguage
 import com.example.ui.components.CyberCard
 import com.example.ui.components.LanguageToggleButton
-import com.example.ui.components.NeonBadge
 import com.example.ui.components.VuzLogoHeader
 import com.example.ui.theme.*
 
@@ -66,7 +70,7 @@ fun AuthScreen(
       horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      VuzLogoHeader(subtitle = "DAILY • CLOUD • CYBER • AI")
+      VuzLogoHeader()
       LanguageToggleButton(language = language, onToggle = onToggleLanguage)
     }
 
@@ -76,32 +80,32 @@ fun AuthScreen(
       modifier = Modifier
         .fillMaxWidth()
         .widthIn(max = 560.dp)
-        .height(150.dp)
+        .height(132.dp)
         .clip(RoundedCornerShape(18.dp)),
     ) {
       Image(
         painter = painterResource(id = R.drawable.img_vuz_hero),
-        contentDescription = "Vuz Tool Command Deck",
+        contentDescription = "Vuz Tool",
         contentScale = ContentScale.Crop,
         modifier = Modifier.fillMaxSize(),
       )
       Box(
         modifier = Modifier
           .fillMaxSize()
-          .background(ObsidianBg.copy(alpha = 0.45f))
+          .background(ObsidianBg.copy(alpha = 0.52f))
           .padding(16.dp),
         contentAlignment = Alignment.BottomStart,
       ) {
         Column {
-          NeonBadge(
-            text = VuzStrings.t(language, "OFFLINE & ONLINE • FIREBASE • AI", "OFFLINE & ONLINE • FIREBASE • AI"),
-            color = NeonCyan,
-          )
-          Spacer(Modifier.height(6.dp))
           Text(
-            text = VuzStrings.t(language, "Hệ sinh thái Vuz Tool", "Vuz Tool Ecosystem"),
+            text = VuzStrings.t(language, "Vuz Tool", "Vuz Tool"),
             style = MaterialTheme.typography.headlineMedium,
             color = TextPrimary,
+          )
+          Text(
+            text = VuzStrings.t(language, "Tiện ích cá nhân • Công cụ hệ thống", "Daily Utilities • System Suite"),
+            style = MaterialTheme.typography.bodySmall,
+            color = TextSecondary,
           )
         }
       }
@@ -109,27 +113,16 @@ fun AuthScreen(
 
     Spacer(Modifier.height(16.dp))
 
-    // Primary Cloud / Offline Entry Card
     CyberCard(
       modifier = Modifier.widthIn(max = 560.dp),
-      accentColor = NeonCyan,
+      accentColor = SurfaceBorder,
     ) {
       Text(
-        text = VuzStrings.t(language, "Bắt đầu nhanh", "Quick Access"),
-        style = MaterialTheme.typography.titleLarge,
+        text = VuzStrings.t(language, "Chọn chế độ sử dụng", "Choose Access Mode"),
+        style = MaterialTheme.typography.titleMedium,
         color = TextPrimary,
       )
-      Spacer(Modifier.height(6.dp))
-      Text(
-        text = VuzStrings.t(
-          language,
-          "Đăng nhập Google để đồng bộ ghi chú, công việc và chi tiêu qua Firebase. Hoặc sử dụng ngay ở chế độ Ngoại tuyến.",
-          "Sign in with Google to sync notes, tasks, and expenses with Firebase, or jump straight into Guest Offline Mode.",
-        ),
-        style = MaterialTheme.typography.bodySmall,
-        color = TextSecondary,
-      )
-      Spacer(Modifier.height(14.dp))
+      Spacer(Modifier.height(12.dp))
       Button(
         onClick = onGoogleSignIn,
         modifier = Modifier.fillMaxWidth().height(50.dp).testTag("auth_google_signin_button"),
@@ -137,7 +130,7 @@ fun AuthScreen(
       ) {
         Icon(Icons.Filled.CloudDone, contentDescription = null)
         Spacer(Modifier.width(8.dp))
-        Text(VuzStrings.t(language, "Đăng nhập với Google (Firebase Sync)", "Sign in with Google (Firebase Sync)"))
+        Text(VuzStrings.t(language, "Đăng nhập Google (Đồng bộ)", "Sign in with Google"))
       }
       Spacer(Modifier.height(10.dp))
       OutlinedButton(
@@ -147,230 +140,209 @@ fun AuthScreen(
         Icon(Icons.Filled.OfflineBolt, contentDescription = null, tint = EmeraldSuccess)
         Spacer(Modifier.width(8.dp))
         Text(
-          VuzStrings.t(language, "Tiếp tục Ngoại tuyến (Không cần đăng nhập)", "Continue Offline (No Login Required)"),
+          VuzStrings.t(language, "Dùng Ngoại tuyến", "Continue Offline"),
           color = EmeraldSuccess,
         )
       }
-      Spacer(Modifier.height(8.dp))
+      Spacer(Modifier.height(6.dp))
       TextButton(
         onClick = { showLocalAuth = !showLocalAuth },
         modifier = Modifier.align(Alignment.CenterHorizontally).testTag("toggle_local_auth_button"),
       ) {
         Text(
           text = if (showLocalAuth) {
-            VuzStrings.t(language, "Ẩn đăng nhập Vuz Local / Admin", "Hide Local / Admin Auth")
+            VuzStrings.t(language, "Ẩn đăng nhập Local", "Hide Local Auth")
           } else {
-            VuzStrings.t(language, "Đăng nhập Tài khoản Vuz Local / Admin", "Sign in to Local Vuz / Admin Account")
+            VuzStrings.t(language, "Tài khoản Local / Admin", "Local / Admin Account")
           },
-          color = ElectricPurple,
-        )
-      }
-    }
-
-    if (showLocalAuth || !superAdminExists) {
-      Spacer(Modifier.height(14.dp))
-    }
-
-    if (showLocalAuth && showSuperSetup && !superAdminExists) {
-      CyberCard(
-        modifier = Modifier.widthIn(max = 560.dp),
-        accentColor = ElectricPurple,
-      ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          Icon(Icons.Filled.AdminPanelSettings, contentDescription = null, tint = ElectricPurple)
-          Text(
-            text = VuzStrings.setupSuperAdminTitle(language),
-            style = MaterialTheme.typography.titleLarge,
-            color = TextPrimary,
-          )
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(
-          text = VuzStrings.setupSuperAdminDesc(language),
-          style = MaterialTheme.typography.bodyMedium,
           color = TextSecondary,
         )
-        Spacer(Modifier.height(14.dp))
-        OutlinedTextField(
-          value = username,
-          onValueChange = { username = it; localError = null },
-          label = { Text(VuzStrings.usernameLabel(language)) },
-          singleLine = true,
-          modifier = Modifier.fillMaxWidth().testTag("superadmin_username_input"),
-        )
-        Spacer(Modifier.height(10.dp))
-        OutlinedTextField(
-          value = password,
-          onValueChange = { password = it; localError = null },
-          label = { Text(VuzStrings.passwordLabel(language)) },
-          singleLine = true,
-          visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-          trailingIcon = {
-            IconButton(onClick = { showPassword = !showPassword }) {
-              Icon(
-                if (showPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                contentDescription = "Toggle password",
-              )
-            }
-          },
-          modifier = Modifier.fillMaxWidth().testTag("superadmin_password_input"),
-        )
-        Spacer(Modifier.height(10.dp))
-        OutlinedTextField(
-          value = confirmPassword,
-          onValueChange = { confirmPassword = it; localError = null },
-          label = { Text(VuzStrings.confirmPasswordLabel(language)) },
-          singleLine = true,
-          visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-          modifier = Modifier.fillMaxWidth().testTag("superadmin_confirm_input"),
-        )
-        localError?.let {
-          Spacer(Modifier.height(8.dp))
-          Text(text = it, color = RoseDanger, style = MaterialTheme.typography.bodySmall)
-        }
-        Spacer(Modifier.height(16.dp))
-        Button(
-          onClick = {
-            if (password != confirmPassword) {
-              localError = VuzStrings.t(language, "Hai mật khẩu không khớp.", "Passwords do not match.")
-            } else {
-              onCreateSuperAdmin(username, password)
-            }
-          },
-          modifier = Modifier.fillMaxWidth().height(50.dp).testTag("create_superadmin_button"),
-          colors = ButtonDefaults.buttonColors(containerColor = ElectricPurple),
-        ) {
-          Icon(Icons.Filled.Security, contentDescription = null)
-          Spacer(Modifier.width(8.dp))
-          Text(VuzStrings.createSuperAdminBtn(language))
-        }
-        Spacer(Modifier.height(8.dp))
-        TextButton(
-          onClick = { showSuperSetup = false; tab = AuthTab.REGISTER },
-          modifier = Modifier.align(Alignment.CenterHorizontally),
-        ) {
-          Text(VuzStrings.t(language, "Hoặc đăng ký tài khoản User miễn phí", "Or register a Free User account"), color = NeonCyan)
-        }
       }
-    } else if (showLocalAuth) {
-      CyberCard(
-        modifier = Modifier.widthIn(max = 560.dp),
-        accentColor = NeonCyan,
-      ) {
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-          val tabs = listOf(
-            AuthTab.LOGIN to VuzStrings.signInBtn(language),
-            AuthTab.REGISTER to VuzStrings.t(language, "Đăng ký", "Register"),
-            AuthTab.RECOVER to VuzStrings.t(language, "Khôi phục", "Recover"),
-          )
-          tabs.forEachIndexed { idx, (item, label) ->
-            SegmentedButton(
-              selected = tab == item,
-              onClick = { tab = item; localError = null },
-              shape = SegmentedButtonDefaults.itemShape(index = idx, count = tabs.size),
-              label = { Text(label, maxLines = 1) },
-            )
-          }
-        }
-        Spacer(Modifier.height(14.dp))
-        Text(
-          text = when (tab) {
-            AuthTab.LOGIN -> VuzStrings.loginTitle(language)
-            AuthTab.REGISTER -> VuzStrings.registerTitle(language)
-            AuthTab.RECOVER -> VuzStrings.recoverAccountTitle(language)
-          },
-          style = MaterialTheme.typography.titleLarge,
-          color = TextPrimary,
-        )
+    }
+
+    AnimatedVisibility(
+      visible = showLocalAuth,
+      enter = fadeIn() + expandVertically(),
+      exit = fadeOut() + shrinkVertically(),
+    ) {
+      Column {
         Spacer(Modifier.height(12.dp))
-        OutlinedTextField(
-          value = username,
-          onValueChange = { username = it; localError = null },
-          label = { Text(VuzStrings.usernameLabel(language)) },
-          leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
-          singleLine = true,
-          modifier = Modifier.fillMaxWidth().testTag("auth_username_input"),
-        )
-        Spacer(Modifier.height(10.dp))
-        if (tab == AuthTab.RECOVER) {
-          OutlinedTextField(
-            value = recoveryCode,
-            onValueChange = { recoveryCode = it; localError = null },
-            label = { Text(VuzStrings.recoveryCodeLabel(language)) },
-            leadingIcon = { Icon(Icons.Filled.Key, contentDescription = null) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-          )
-          Spacer(Modifier.height(10.dp))
-        }
-        OutlinedTextField(
-          value = password,
-          onValueChange = { password = it; localError = null },
-          label = {
-            Text(if (tab == AuthTab.RECOVER) VuzStrings.newPasswordLabel(language) else VuzStrings.passwordLabel(language))
-          },
-          leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
-          trailingIcon = {
-            IconButton(onClick = { showPassword = !showPassword }) {
-              Icon(
-                if (showPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                contentDescription = "Toggle password",
-              )
+        if (showSuperSetup && !superAdminExists) {
+          CyberCard(
+            modifier = Modifier.widthIn(max = 560.dp),
+            accentColor = ElectricPurple,
+          ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+              Icon(Icons.Filled.AdminPanelSettings, contentDescription = null, tint = ElectricPurple)
+              Text(VuzStrings.setupSuperAdminTitle(language), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
             }
-          },
-          singleLine = true,
-          visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-          modifier = Modifier.fillMaxWidth().testTag("auth_password_input"),
-        )
-        if (tab == AuthTab.REGISTER) {
-          Spacer(Modifier.height(10.dp))
-          OutlinedTextField(
-            value = confirmPassword,
-            onValueChange = { confirmPassword = it; localError = null },
-            label = { Text(VuzStrings.confirmPasswordLabel(language)) },
-            singleLine = true,
-            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth().testTag("auth_confirm_input"),
-          )
-        }
-        localError?.let {
-          Spacer(Modifier.height(8.dp))
-          Text(text = it, color = RoseDanger, style = MaterialTheme.typography.bodySmall)
-        }
-        Spacer(Modifier.height(16.dp))
-        Button(
-          onClick = {
-            when (tab) {
-              AuthTab.LOGIN -> onLogin(username, password)
-              AuthTab.REGISTER -> {
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+              value = username,
+              onValueChange = { username = it; localError = null },
+              label = { Text(VuzStrings.usernameLabel(language)) },
+              singleLine = true,
+              modifier = Modifier.fillMaxWidth().testTag("superadmin_username_input"),
+            )
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+              value = password,
+              onValueChange = { password = it; localError = null },
+              label = { Text(VuzStrings.passwordLabel(language)) },
+              singleLine = true,
+              visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+              trailingIcon = {
+                IconButton(onClick = { showPassword = !showPassword }) {
+                  Icon(
+                    if (showPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                    contentDescription = "Toggle password",
+                  )
+                }
+              },
+              modifier = Modifier.fillMaxWidth().testTag("superadmin_password_input"),
+            )
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+              value = confirmPassword,
+              onValueChange = { confirmPassword = it; localError = null },
+              label = { Text(VuzStrings.confirmPasswordLabel(language)) },
+              singleLine = true,
+              visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+              modifier = Modifier.fillMaxWidth().testTag("superadmin_confirm_input"),
+            )
+            localError?.let {
+              Spacer(Modifier.height(8.dp))
+              Text(text = it, color = RoseDanger, style = MaterialTheme.typography.bodySmall)
+            }
+            Spacer(Modifier.height(14.dp))
+            Button(
+              onClick = {
                 if (password != confirmPassword) {
                   localError = VuzStrings.t(language, "Hai mật khẩu không khớp.", "Passwords do not match.")
                 } else {
-                  onRegisterFree(username, password)
+                  onCreateSuperAdmin(username, password)
                 }
-              }
-              AuthTab.RECOVER -> {
-                onRecover(username, recoveryCode, password) { tab = AuthTab.LOGIN }
-              }
+              },
+              modifier = Modifier.fillMaxWidth().height(50.dp).testTag("create_superadmin_button"),
+              colors = ButtonDefaults.buttonColors(containerColor = ElectricPurple),
+            ) {
+              Text(VuzStrings.createSuperAdminBtn(language))
             }
-          },
-          modifier = Modifier.fillMaxWidth().height(50.dp).testTag("auth_submit_button"),
-        ) {
-          Text(
-            when (tab) {
-              AuthTab.LOGIN -> VuzStrings.signInBtn(language)
-              AuthTab.REGISTER -> VuzStrings.registerBtn(language)
-              AuthTab.RECOVER -> VuzStrings.t(language, "Đặt lại mật khẩu", "Reset Password")
+            TextButton(
+              onClick = { showSuperSetup = false; tab = AuthTab.REGISTER },
+              modifier = Modifier.align(Alignment.CenterHorizontally),
+            ) {
+              Text(VuzStrings.t(language, "Đăng ký tài khoản thường", "Register User"), color = NeonCyan)
             }
-          )
-        }
-        if (!superAdminExists) {
-          Spacer(Modifier.height(8.dp))
-          TextButton(
-            onClick = { showSuperSetup = true },
-            modifier = Modifier.align(Alignment.CenterHorizontally),
+          }
+        } else {
+          CyberCard(
+            modifier = Modifier.widthIn(max = 560.dp),
+            accentColor = SurfaceBorder,
           ) {
-            Text(VuzStrings.t(language, "Khởi tạo Super Admin đầu tiên", "Bootstrap initial Super Admin"), color = ElectricPurple)
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+              val tabs = listOf(
+                AuthTab.LOGIN to VuzStrings.signInBtn(language),
+                AuthTab.REGISTER to VuzStrings.t(language, "Đăng ký", "Register"),
+                AuthTab.RECOVER to VuzStrings.t(language, "Khôi phục", "Recover"),
+              )
+              tabs.forEachIndexed { idx, (item, label) ->
+                SegmentedButton(
+                  selected = tab == item,
+                  onClick = { tab = item; localError = null },
+                  shape = SegmentedButtonDefaults.itemShape(index = idx, count = tabs.size),
+                  label = { Text(label, maxLines = 1) },
+                )
+              }
+            }
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+              value = username,
+              onValueChange = { username = it; localError = null },
+              label = { Text(VuzStrings.usernameLabel(language)) },
+              leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
+              singleLine = true,
+              modifier = Modifier.fillMaxWidth().testTag("auth_username_input"),
+            )
+            Spacer(Modifier.height(10.dp))
+            if (tab == AuthTab.RECOVER) {
+              OutlinedTextField(
+                value = recoveryCode,
+                onValueChange = { recoveryCode = it; localError = null },
+                label = { Text(VuzStrings.recoveryCodeLabel(language)) },
+                leadingIcon = { Icon(Icons.Filled.Key, contentDescription = null) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+              )
+              Spacer(Modifier.height(10.dp))
+            }
+            OutlinedTextField(
+              value = password,
+              onValueChange = { password = it; localError = null },
+              label = {
+                Text(if (tab == AuthTab.RECOVER) VuzStrings.newPasswordLabel(language) else VuzStrings.passwordLabel(language))
+              },
+              leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
+              trailingIcon = {
+                IconButton(onClick = { showPassword = !showPassword }) {
+                  Icon(
+                    if (showPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                    contentDescription = "Toggle password",
+                  )
+                }
+              },
+              singleLine = true,
+              visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+              modifier = Modifier.fillMaxWidth().testTag("auth_password_input"),
+            )
+            if (tab == AuthTab.REGISTER) {
+              Spacer(Modifier.height(10.dp))
+              OutlinedTextField(
+                value = confirmPassword,
+                onValueChange = { confirmPassword = it; localError = null },
+                label = { Text(VuzStrings.confirmPasswordLabel(language)) },
+                singleLine = true,
+                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth().testTag("auth_confirm_input"),
+              )
+            }
+            localError?.let {
+              Spacer(Modifier.height(8.dp))
+              Text(text = it, color = RoseDanger, style = MaterialTheme.typography.bodySmall)
+            }
+            Spacer(Modifier.height(14.dp))
+            Button(
+              onClick = {
+                when (tab) {
+                  AuthTab.LOGIN -> onLogin(username, password)
+                  AuthTab.REGISTER -> {
+                    if (password != confirmPassword) {
+                      localError = VuzStrings.t(language, "Hai mật khẩu không khớp.", "Passwords do not match.")
+                    } else {
+                      onRegisterFree(username, password)
+                    }
+                  }
+                  AuthTab.RECOVER -> onRecover(username, recoveryCode, password) { tab = AuthTab.LOGIN }
+                }
+              },
+              modifier = Modifier.fillMaxWidth().height(50.dp).testTag("auth_submit_button"),
+            ) {
+              Text(
+                when (tab) {
+                  AuthTab.LOGIN -> VuzStrings.signInBtn(language)
+                  AuthTab.REGISTER -> VuzStrings.registerBtn(language)
+                  AuthTab.RECOVER -> VuzStrings.t(language, "Đặt lại mật khẩu", "Reset Password")
+                }
+              )
+            }
+            if (!superAdminExists) {
+              TextButton(
+                onClick = { showSuperSetup = true },
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+              ) {
+                Text(VuzStrings.t(language, "Tạo Super Admin", "Init Super Admin"), color = ElectricPurple)
+              }
+            }
           }
         }
       }

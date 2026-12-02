@@ -27,6 +27,7 @@ import com.example.data.repo.SyncRunSummary
 import com.example.tools.ToolDefinitions
 import com.example.ui.components.CyberCard
 import com.example.ui.components.NeonBadge
+import com.example.ui.components.PulsingStatusDot
 import com.example.ui.theme.*
 import com.google.firebase.auth.FirebaseUser
 import java.text.SimpleDateFormat
@@ -62,7 +63,7 @@ fun ProfileScreen(
   ) {
     // Google & Firebase Identity Card
     item {
-      CyberCard(accentColor = if (firebaseUser != null) EmeraldSuccess else NeonCyan) {
+      CyberCard(accentColor = if (firebaseUser != null) EmeraldSuccess.copy(alpha = 0.5f) else SurfaceBorder) {
         Row(
           modifier = Modifier.fillMaxWidth(),
           verticalAlignment = Alignment.CenterVertically,
@@ -145,17 +146,20 @@ fun ProfileScreen(
 
     // Sync Queue & Status Card
     item {
-      CyberCard(accentColor = ElectricPurple) {
+      CyberCard(accentColor = SurfaceBorder) {
         Row(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.SpaceBetween,
           verticalAlignment = Alignment.CenterVertically,
         ) {
-          Text(VuzStrings.t(language, "Trạng thái đồng bộ đám mây", "Cloud Sync Telemetry"), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-          NeonBadge(
-            text = if (networkStatus.isOnline) networkStatus.transportLabel else "OFFLINE",
-            color = if (networkStatus.isOnline) EmeraldSuccess else AmberWarning,
-          )
+          Text(VuzStrings.t(language, "Đồng bộ Cloud", "Cloud Sync"), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+          Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            PulsingStatusDot(online = networkStatus.isOnline)
+            NeonBadge(
+              text = if (networkStatus.isOnline) networkStatus.transportLabel else "OFFLINE",
+              color = if (networkStatus.isOnline) EmeraldSuccess else AmberWarning,
+            )
+          }
         }
         Spacer(Modifier.height(8.dp))
         Text(
@@ -189,7 +193,7 @@ fun ProfileScreen(
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Column(modifier = Modifier.weight(1f)) {
-            Text(VuzStrings.t(language, "Tài khoản Vuz Local & Giấy phép", "Local Vuz Account & License"), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+            Text(VuzStrings.t(language, "Tài khoản & Giấy phép", "Account & License"), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
             Spacer(Modifier.height(4.dp))
             if (localSession != null) {
               Text(
@@ -199,7 +203,7 @@ fun ProfileScreen(
               )
             } else {
               Text(
-                text = VuzStrings.t(language, "Đang dùng không cần tài khoản local", "Running without local RBAC account"),
+                text = VuzStrings.t(language, "Chế độ dùng nhanh", "Guest mode"),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary,
               )
@@ -225,7 +229,7 @@ fun ProfileScreen(
       ) {
         Icon(Icons.Filled.Settings, contentDescription = null)
         Spacer(Modifier.width(8.dp))
-        Text(VuzStrings.t(language, "Mở Cài đặt, Sao lưu & Quyền riêng tư", "Open Settings, Backup & Privacy Center"))
+        Text(VuzStrings.t(language, "Cài đặt & Sao lưu", "Settings & Backup"))
       }
     }
   }
@@ -278,7 +282,7 @@ fun CategoriesScreen(
   ) {
     item {
       Text(
-        text = VuzStrings.t(language, "Nhóm Tiện ích Hằng ngày & Online", "Daily Life & Online Hubs"),
+        text = VuzStrings.t(language, "Hằng ngày & Online", "Daily & Online"),
         style = MaterialTheme.typography.titleMedium,
         color = NeonCyan,
       )
@@ -292,12 +296,12 @@ fun CategoriesScreen(
               .clickable(onClick = item.onClick),
             color = SurfaceDark,
             shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.4f)),
+            border = BorderStroke(1.dp, SurfaceBorder),
           ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
               Icon(item.icon, contentDescription = null, tint = NeonCyan)
               Text(VuzStrings.t(language, item.titleVi, item.titleEn), style = MaterialTheme.typography.titleSmall, color = TextPrimary)
-              Text(VuzStrings.t(language, item.subtitleVi, item.subtitleEn), style = MaterialTheme.typography.bodySmall, color = TextSecondary, maxLines = 2)
+              Text(VuzStrings.t(language, item.subtitleVi, item.subtitleEn), style = MaterialTheme.typography.bodySmall, color = TextSecondary, maxLines = 1)
             }
           }
         }
@@ -308,7 +312,7 @@ fun CategoriesScreen(
     item {
       Spacer(Modifier.height(4.dp))
       Text(
-        text = VuzStrings.t(language, "8 Nhóm Công cụ Chuyên sâu (67 Tools)", "8 Pro Tool Categories (67 Tools)"),
+        text = VuzStrings.t(language, "Nhóm Công cụ (67)", "Tool Categories (67)"),
         style = MaterialTheme.typography.titleMedium,
         color = ElectricPurple,
       )
@@ -323,7 +327,7 @@ fun CategoriesScreen(
               .clickable { onOpenToolCategory(cat) },
             color = SurfaceDark,
             shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, ElectricPurple.copy(alpha = 0.4f)),
+            border = BorderStroke(1.dp, SurfaceBorder),
           ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
               Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

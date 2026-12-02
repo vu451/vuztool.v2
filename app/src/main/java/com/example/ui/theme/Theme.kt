@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 private val VuzDarkColorScheme =
@@ -33,17 +34,17 @@ private val VuzDarkColorScheme =
   )
 
 private object ColorTokens {
-  val CyanContainer = androidx.compose.ui.graphics.Color(0xFF0A2E38)
-  val PurpleContainer = androidx.compose.ui.graphics.Color(0xFF2D1648)
-  val RedContainer = androidx.compose.ui.graphics.Color(0xFF3A1219)
+  val CyanContainer = Color(0xFF142A3A)
+  val PurpleContainer = Color(0xFF1F233A)
+  val RedContainer = Color(0xFF361B22)
 }
 
 val VuzShapes =
   Shapes(
-    small = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(10.dp),
     medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(26.dp),
+    large = RoundedCornerShape(18.dp),
+    extraLarge = RoundedCornerShape(24.dp),
   )
 
 @Composable

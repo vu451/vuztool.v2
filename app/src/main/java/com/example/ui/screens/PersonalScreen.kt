@@ -4,6 +4,14 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -95,67 +103,80 @@ fun PersonalScreen(
     }
     Spacer(Modifier.height(10.dp))
 
-    when (selectedTab) {
-      PersonalTab.NOTES -> NotesAndVaultView(
-        language = language,
-        notes = notes,
-        conflictNotes = conflictNotes,
-        decodeNote = decodeNote,
-        onSaveNote = onSaveNote,
-        onTogglePin = onToggleNotePin,
-        onDeleteNote = onDeleteNote,
-        onResolveConflict = onResolveConflict,
-      )
-      PersonalTab.TODOS -> TodosAndCalendarView(
-        language = language,
-        todos = todos,
-        onSaveTodo = onSaveTodo,
-        onToggleDone = onToggleTodoDone,
-        onDeleteTodo = onDeleteTodo,
-      )
-      PersonalTab.EXPENSES -> ExpensesAndBudgetView(
-        language = language,
-        expenses = expenses,
-        monthlyBudgetVnd = settings.monthlyBudgetVnd,
-        onSaveExpense = onSaveExpense,
-        onDeleteExpense = onDeleteExpense,
-        onSetBudget = onSetMonthlyBudget,
-      )
-      PersonalTab.UTILITIES -> LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(bottom = 16.dp),
-      ) {
-        item {
-          LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val utilList = listOf(
-              DailyUtilityTool.CALCULATOR to VuzStrings.t(language, "Máy tính", "Calculator"),
-              DailyUtilityTool.UNIT to VuzStrings.t(language, "Đổi đơn vị", "Unit Conv"),
-              DailyUtilityTool.TIMER to VuzStrings.t(language, "Bấm giờ", "Timer"),
-              DailyUtilityTool.QR to VuzStrings.t(language, "Mã QR", "QR Code"),
-              DailyUtilityTool.CLIPBOARD to "Clipboard",
-            )
-            items(utilList) { (util, label) ->
-              FilterChip(
-                selected = selectedUtility == util,
-                onClick = { selectedUtility = util },
-                label = { Text(label) },
+    AnimatedContent(
+      targetState = selectedTab,
+      transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+      label = "personal_tab_anim",
+      modifier = Modifier.weight(1f).fillMaxWidth(),
+    ) { tab ->
+      when (tab) {
+        PersonalTab.NOTES -> NotesAndVaultView(
+          language = language,
+          notes = notes,
+          conflictNotes = conflictNotes,
+          decodeNote = decodeNote,
+          onSaveNote = onSaveNote,
+          onTogglePin = onToggleNotePin,
+          onDeleteNote = onDeleteNote,
+          onResolveConflict = onResolveConflict,
+        )
+        PersonalTab.TODOS -> TodosAndCalendarView(
+          language = language,
+          todos = todos,
+          onSaveTodo = onSaveTodo,
+          onToggleDone = onToggleTodoDone,
+          onDeleteTodo = onDeleteTodo,
+        )
+        PersonalTab.EXPENSES -> ExpensesAndBudgetView(
+          language = language,
+          expenses = expenses,
+          monthlyBudgetVnd = settings.monthlyBudgetVnd,
+          onSaveExpense = onSaveExpense,
+          onDeleteExpense = onDeleteExpense,
+          onSetBudget = onSetMonthlyBudget,
+        )
+        PersonalTab.UTILITIES -> LazyColumn(
+          modifier = Modifier.fillMaxSize(),
+          verticalArrangement = Arrangement.spacedBy(12.dp),
+          contentPadding = PaddingValues(bottom = 16.dp),
+        ) {
+          item {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+              val utilList = listOf(
+                DailyUtilityTool.CALCULATOR to VuzStrings.t(language, "Máy tính", "Calculator"),
+                DailyUtilityTool.UNIT to VuzStrings.t(language, "Đổi đơn vị", "Units"),
+                DailyUtilityTool.TIMER to VuzStrings.t(language, "Bấm giờ", "Timer"),
+                DailyUtilityTool.QR to VuzStrings.t(language, "Mã QR", "QR Code"),
+                DailyUtilityTool.CLIPBOARD to "Clipboard",
               )
+              items(utilList) { (util, label) ->
+                FilterChip(
+                  selected = selectedUtility == util,
+                  onClick = { selectedUtility = util },
+                  label = { Text(label) },
+                )
+              }
             }
           }
-        }
-        item {
-          when (selectedUtility) {
-            DailyUtilityTool.CALCULATOR -> CalculatorUtilityCard(language)
-            DailyUtilityTool.UNIT -> UnitConverterUtilityCard(language)
-            DailyUtilityTool.TIMER -> TimerAndStopwatchCard(language)
-            DailyUtilityTool.QR -> QrToolsCard(language, onSaveToClipboard = onSaveClipboardSnippet)
-            DailyUtilityTool.CLIPBOARD -> ClipboardAndShareCard(
-              language = language,
-              clipboardHistoryRaw = settings.clipboardHistoryRaw,
-              onSaveSnippet = onSaveClipboardSnippet,
-              onClearHistory = onClearClipboardHistory,
-            )
+          item {
+            AnimatedContent(
+              targetState = selectedUtility,
+              transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+              label = "daily_util_anim",
+            ) { util ->
+              when (util) {
+                DailyUtilityTool.CALCULATOR -> CalculatorUtilityCard(language)
+                DailyUtilityTool.UNIT -> UnitConverterUtilityCard(language)
+                DailyUtilityTool.TIMER -> TimerAndStopwatchCard(language)
+                DailyUtilityTool.QR -> QrToolsCard(language, onSaveToClipboard = onSaveClipboardSnippet)
+                DailyUtilityTool.CLIPBOARD -> ClipboardAndShareCard(
+                  language = language,
+                  clipboardHistoryRaw = settings.clipboardHistoryRaw,
+                  onSaveSnippet = onSaveClipboardSnippet,
+                  onClearHistory = onClearClipboardHistory,
+                )
+              }
+            }
           }
         }
       }
@@ -273,11 +294,7 @@ private fun NotesAndVaultView(
         item {
           CyberCard {
             Text(
-              text = VuzStrings.t(
-                language,
-                "Chưa có ghi chú nào. Nhấn '+ Mới' để tạo ghi chú nhanh hoặc lưu mật khẩu bảo mật AES-GCM.",
-                "No notes yet. Tap '+ New' to add a quick note or an AES-GCM encrypted vault note.",
-              ),
+              text = VuzStrings.t(language, "Chưa có ghi chú. Nhấn '+ Mới' để thêm.", "No notes yet. Tap '+ New' to add."),
               style = MaterialTheme.typography.bodyMedium,
               color = TextSecondary,
             )
@@ -288,6 +305,7 @@ private fun NotesAndVaultView(
           val isRevealed = revealedVaultIds[note.id] == true
           val bodyText = if (!note.encrypted || isRevealed) decodeNote(note) else "••••••••••••••••••••"
           CyberCard(
+            modifier = Modifier.animateItem(),
             accentColor = when {
               note.encrypted -> ElectricPurple
               note.pinned -> NeonCyan
@@ -513,7 +531,7 @@ private fun TodosAndCalendarView(
         item {
           CyberCard {
             Text(
-              VuzStrings.t(language, "Chưa có việc cần làm hoặc nhắc lịch nào.", "No tasks or reminders yet."),
+              VuzStrings.t(language, "Chưa có việc cần làm.", "No tasks yet."),
               style = MaterialTheme.typography.bodyMedium,
               color = TextSecondary,
             )
@@ -527,7 +545,10 @@ private fun TodosAndCalendarView(
             TodoPriority.MEDIUM -> AmberWarning
             TodoPriority.LOW -> NeonCyan
           }
-          CyberCard(accentColor = if (t.completed) SurfaceBorder else priColor.copy(alpha = 0.6f)) {
+          CyberCard(
+            modifier = Modifier.animateItem(),
+            accentColor = if (t.completed) SurfaceBorder else priColor.copy(alpha = 0.5f),
+          ) {
             Row(
               modifier = Modifier.fillMaxWidth(),
               verticalAlignment = Alignment.CenterVertically,
@@ -662,6 +683,11 @@ private fun ExpensesAndBudgetView(
   val totalExpense = expenses.filter { it.entryType == ExpenseEntryType.EXPENSE.code }.sumOf { it.amountVnd }
   val totalIncome = expenses.filter { it.entryType == ExpenseEntryType.INCOME.code }.sumOf { it.amountVnd }
   val budgetRatio = if (monthlyBudgetVnd > 0L) (totalExpense.toFloat() / monthlyBudgetVnd.toFloat()).coerceIn(0f, 1f) else 0f
+  val animatedBudgetRatio by animateFloatAsState(
+    targetValue = budgetRatio,
+    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+    label = "budget_ratio_anim",
+  )
 
   val byCategory = remember(expenses) {
     ExpenseCategory.entries.map { cat ->
@@ -677,7 +703,7 @@ private fun ExpensesAndBudgetView(
       contentPadding = PaddingValues(bottom = 16.dp),
     ) {
       item {
-        CyberCard(accentColor = NeonCyan) {
+        CyberCard(accentColor = SurfaceBorder) {
           Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -686,7 +712,7 @@ private fun ExpensesAndBudgetView(
             Text(VuzStrings.t(language, "Ngân sách tháng", "Monthly Budget"), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
               TextButton(onClick = { showBudgetDialog = true }) {
-                Text(VuzStrings.t(language, "Đặt hạn mức", "Set Limit"), color = NeonCyan)
+                Text(VuzStrings.t(language, "Hạn mức", "Limit"), color = NeonCyan)
               }
               Button(
                 onClick = { showAdd = true },
@@ -694,7 +720,7 @@ private fun ExpensesAndBudgetView(
               ) {
                 Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(VuzStrings.t(language, "Ghi chép", "Add"))
+                Text(VuzStrings.t(language, "Ghi", "Add"))
               }
             }
           }
@@ -711,7 +737,7 @@ private fun ExpensesAndBudgetView(
           }
           Spacer(Modifier.height(8.dp))
           LinearProgressIndicator(
-            progress = { budgetRatio },
+            progress = { animatedBudgetRatio },
             modifier = Modifier.fillMaxWidth(),
             color = if (totalExpense > monthlyBudgetVnd) RoseDanger else NeonCyan,
             trackColor = SurfaceBorder,
@@ -727,22 +753,23 @@ private fun ExpensesAndBudgetView(
 
       if (byCategory.isNotEmpty()) {
         item {
-          CyberCard(accentColor = ElectricPurple) {
-            Text(VuzStrings.t(language, "Chi tiêu theo nhóm", "Spending Breakdown"), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+          CyberCard(accentColor = SurfaceBorder) {
+            Text(VuzStrings.t(language, "Theo nhóm", "Breakdown"), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
             Spacer(Modifier.height(10.dp))
             val maxAmt = (byCategory.maxOfOrNull { it.second } ?: 1L).coerceAtLeast(1L)
             byCategory.forEach { (label, amt) ->
+              val targetRatio = (amt.toFloat() / maxAmt.toFloat()).coerceIn(0.05f, 1f)
+              val barRatio by animateFloatAsState(targetValue = targetRatio, animationSpec = tween(400), label = "bar_$label")
               Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
               ) {
                 Text(label, style = MaterialTheme.typography.labelSmall, color = TextSecondary, modifier = Modifier.width(92.dp), maxLines = 1)
-                Canvas(modifier = Modifier.weight(1f).height(14.dp)) {
-                  val ratio = (amt.toFloat() / maxAmt.toFloat()).coerceIn(0.05f, 1f)
+                Canvas(modifier = Modifier.weight(1f).height(12.dp)) {
                   drawRoundRect(
                     color = ElectricPurple,
                     topLeft = Offset.Zero,
-                    size = Size(size.width * ratio, size.height),
+                    size = Size(size.width * barRatio, size.height),
                     cornerRadius = CornerRadius(6f, 6f),
                   )
                 }
@@ -758,7 +785,7 @@ private fun ExpensesAndBudgetView(
         item {
           CyberCard {
             Text(
-              VuzStrings.t(language, "Chưa có khoản thu/chi nào. Nhấn '+ Ghi chép' để theo dõi chi tiêu hằng ngày.", "No transactions yet. Tap '+ Add' to track daily spending."),
+              VuzStrings.t(language, "Chưa có khoản thu/chi.", "No transactions yet."),
               style = MaterialTheme.typography.bodyMedium,
               color = TextSecondary,
             )
@@ -768,7 +795,10 @@ private fun ExpensesAndBudgetView(
         items(expenses, key = { it.id }) { e ->
           val isIncome = e.entryType == ExpenseEntryType.INCOME.code
           val cat = ExpenseCategory.fromCode(e.category)
-          CyberCard(accentColor = if (isIncome) EmeraldSuccess.copy(alpha = 0.5f) else SurfaceBorder) {
+          CyberCard(
+            modifier = Modifier.animateItem(),
+            accentColor = if (isIncome) EmeraldSuccess.copy(alpha = 0.45f) else SurfaceBorder,
+          ) {
             Row(
               modifier = Modifier.fillMaxWidth(),
               horizontalArrangement = Arrangement.SpaceBetween,

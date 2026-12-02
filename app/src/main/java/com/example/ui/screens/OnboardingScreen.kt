@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -12,10 +14,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -54,35 +58,35 @@ fun OnboardingScreen(
 ) {
   val pages = listOf(
     OnboardingPage(
-      badge = "DAILY + PRO SUITE",
-      titleVi = "Tiện ích hằng ngày & 67 công cụ",
-      titleEn = "Everyday Utilities & 67 Pro Tools",
-      descVi = "Quản lý ghi chú mã hóa, việc cần làm, chi tiêu cá nhân, máy tính khoa học, chuyển đổi đơn vị và QR trong một không gian gọn gàng.",
-      descEn = "Encrypted notes, to-dos, personal finance, scientific calculator, unit converter, and QR utilities in one streamlined deck.",
-      highlightsVi = listOf("Kho ghi chú AES-256-GCM an toàn", "Chi tiêu & ngân sách trực quan", "Quét/Tạo QR, Bấm giờ & Clipboard"),
-      highlightsEn = listOf("AES-256-GCM Encrypted Vault Notes", "Visual expenses & monthly budget", "QR Scanner/Generator, Timer & Clipboard"),
+      badge = "DAILY + TOOLS",
+      titleVi = "Tiện ích & 67 công cụ",
+      titleEn = "Daily & 67 Pro Tools",
+      descVi = "Ghi chú, việc làm, chi tiêu, máy tính, QR trong một ứng dụng.",
+      descEn = "Notes, to-dos, budget, calculator, and QR in one workspace.",
+      highlightsVi = listOf("Kho ghi chú AES-GCM", "Ngân sách & nhắc việc", "Quét QR & Máy tính"),
+      highlightsEn = listOf("AES-GCM Vault Notes", "Budget & Reminders", "QR Scanner & Calculator"),
       icon = Icons.Filled.Widgets,
       accent = NeonCyan,
     ),
     OnboardingPage(
       badge = "OFFLINE + ONLINE",
-      titleVi = "Hoạt động Offline & Online minh bạch",
-      titleEn = "Seamless Offline & Online Architecture",
-      descVi = "Dữ liệu cá nhân luôn lưu cục bộ trên máy bằng Room. Khi có mạng, bạn có thể đo tốc độ Internet, kiểm tra DNS/SSL, IP công khai và đồng bộ tự động.",
-      descEn = "Your personal workspace is stored offline-first in Room. When online, inspect DNS/TLS, test speed, clean tracking URLs, and auto-sync.",
-      highlightsVi = listOf("Hiển thị trạng thái Wi-Fi / 4G / Ngoại tuyến", "Chế độ tiết kiệm dữ liệu (Data Saver)", "Không quảng cáo, không dọn RAM/CPU giả"),
-      highlightsEn = listOf("Clear Wi-Fi / Cellular / Offline indicators", "Data Saver awareness for metered networks", "Zero ads, zero fake RAM/CPU boosters"),
+      titleVi = "Chạy mượt cả Offline",
+      titleEn = "Offline-First & Online",
+      descVi = "Lưu cục bộ bằng Room. Kết nối mạng để đo tốc độ và tra cứu.",
+      descEn = "Stored locally via Room. Test speed and inspect network online.",
+      highlightsVi = listOf("Nhận diện Wi-Fi / 4G", "Chế độ Tiết kiệm dữ liệu", "Không quảng cáo"),
+      highlightsEn = listOf("Wi-Fi / Cellular status", "Data Saver mode", "Zero ads"),
       icon = Icons.Filled.CloudSync,
       accent = ElectricPurple,
     ),
     OnboardingPage(
-      badge = "FIREBASE + ZERO-KEY AI",
-      titleVi = "Đồng bộ Firebase & Trợ lý AI",
-      titleEn = "Firebase Cloud Sync & Built-in AI",
-      descVi = "Đăng nhập Google để đồng bộ ghi chú, công việc và chi tiêu đa thiết bị. Hỏi đáp, tóm tắt, học tập với Firebase AI (Gemini) không cần khóa API thủ công.",
-      descEn = "Sign in with Google for multi-device Firestore sync. Summarize, learn, and generate content with Firebase AI (Gemini) or your own BYOK keys.",
-      highlightsVi = listOf("Chạy ngay với Tài khoản Google hoặc Ngoại tuyến", "Trợ lý AI hỗ trợ Chat, Terminal & Agent", "Xuất JSON & Xóa dữ liệu bất kỳ lúc nào"),
-      highlightsEn = listOf("Use with Google Sign-In or Guest Offline mode", "Chat, Terminal & risk-gated Agent modes", "Full JSON export & instant wipe controls"),
+      badge = "FIREBASE + AI",
+      titleVi = "Đồng bộ & Trợ lý AI",
+      titleEn = "Sync & AI Assistant",
+      descVi = "Đăng nhập Google để đồng bộ, hoặc dùng AI ngay không cần khóa.",
+      descEn = "Google Sign-In for cloud sync, plus zero-key Firebase AI.",
+      highlightsVi = listOf("Dùng không cần đăng nhập", "Firebase AI & BYOK", "Xuất / Xóa dữ liệu 1 chạm"),
+      highlightsEn = listOf("Guest Offline ready", "Firebase AI & BYOK", "1-tap JSON Export & Wipe"),
       icon = Icons.Filled.AutoAwesome,
       accent = EmeraldSuccess,
     ),
@@ -90,6 +94,16 @@ fun OnboardingScreen(
 
   val pagerState = rememberPagerState(pageCount = { pages.size })
   val scope = rememberCoroutineScope()
+  val infiniteTransition = rememberInfiniteTransition(label = "onboarding_pulse")
+  val iconScale by infiniteTransition.animateFloat(
+    initialValue = 0.95f,
+    targetValue = 1.05f,
+    animationSpec = infiniteRepeatable(
+      animation = tween(1600, easing = FastOutSlowInEasing),
+      repeatMode = RepeatMode.Reverse,
+    ),
+    label = "emblem_scale",
+  )
 
   Column(
     modifier = modifier
@@ -103,7 +117,7 @@ fun OnboardingScreen(
       horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      VuzLogoHeader(subtitle = "ALL-IN-ONE COMPANION")
+      VuzLogoHeader()
       Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         LanguageToggleButton(language = language, onToggle = onToggleLanguage)
         TextButton(
@@ -115,7 +129,7 @@ fun OnboardingScreen(
       }
     }
 
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(12.dp))
 
     HorizontalPager(
       state = pagerState,
@@ -131,42 +145,42 @@ fun OnboardingScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
       ) {
         Box(
-          modifier = Modifier.size(148.dp),
+          modifier = Modifier.size(136.dp).scale(iconScale),
           contentAlignment = Alignment.Center,
         ) {
           Canvas(modifier = Modifier.fillMaxSize()) {
             drawCircle(
               brush = Brush.radialGradient(
-                colors = listOf(page.accent.copy(alpha = 0.28f), Color.Transparent),
+                colors = listOf(page.accent.copy(alpha = 0.22f), Color.Transparent),
               ),
               radius = size.minDimension / 2f,
             )
             drawCircle(
-              color = page.accent.copy(alpha = 0.55f),
+              color = page.accent.copy(alpha = 0.4f),
               radius = size.minDimension / 2.4f,
-              style = Stroke(width = 3.dp.toPx()),
+              style = Stroke(width = 2.5.dp.toPx()),
               center = Offset(size.width / 2f, size.height / 2f),
             )
           }
           Surface(
             color = SurfaceElevated,
             shape = CircleShape,
-            modifier = Modifier.size(84.dp),
+            modifier = Modifier.size(76.dp),
           ) {
             Box(contentAlignment = Alignment.Center) {
               Icon(
                 imageVector = page.icon,
                 contentDescription = null,
                 tint = page.accent,
-                modifier = Modifier.size(44.dp),
+                modifier = Modifier.size(40.dp),
               )
             }
           }
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(18.dp))
         NeonBadge(text = page.badge, color = page.accent)
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
         Text(
           text = VuzStrings.t(language, page.titleVi, page.titleEn),
           style = MaterialTheme.typography.headlineSmall,
@@ -174,16 +188,16 @@ fun OnboardingScreen(
           fontWeight = FontWeight.Bold,
           textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
           text = VuzStrings.t(language, page.descVi, page.descEn),
           style = MaterialTheme.typography.bodyMedium,
           color = TextSecondary,
           textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(16.dp))
 
-        CyberCard(accentColor = page.accent.copy(alpha = 0.5f)) {
+        CyberCard(accentColor = SurfaceBorder) {
           val bullets = if (language == AppLanguage.VI) page.highlightsVi else page.highlightsEn
           Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             bullets.forEach { bullet ->
@@ -209,25 +223,27 @@ fun OnboardingScreen(
       }
     }
 
-    // Page Indicators
     Row(
       horizontalArrangement = Arrangement.spacedBy(8.dp),
       verticalAlignment = Alignment.CenterVertically,
-      modifier = Modifier.padding(vertical = 14.dp),
+      modifier = Modifier.padding(vertical = 12.dp),
     ) {
       repeat(pages.size) { idx ->
         val selected = pagerState.currentPage == idx
+        val dotWidth by animateDpAsState(if (selected) 26.dp else 8.dp, spring(), label = "dot_w")
+        val dotColor by animateColorAsState(if (selected) NeonCyan else SurfaceBorder, label = "dot_c")
         Box(
           modifier = Modifier
             .height(8.dp)
-            .width(if (selected) 26.dp else 8.dp)
+            .width(dotWidth)
             .clip(RoundedCornerShape(4.dp))
-            .background(if (selected) NeonCyan else SurfaceBorder),
+            .background(dotColor),
         )
       }
     }
 
     val isLast = pagerState.currentPage == pages.lastIndex
+    val btnColor by animateColorAsState(if (isLast) NeonCyan else SurfaceElevated, label = "ob_btn_c")
     Button(
       onClick = {
         if (isLast) {
@@ -242,15 +258,15 @@ fun OnboardingScreen(
         .height(52.dp)
         .testTag("onboarding_primary_button"),
       colors = ButtonDefaults.buttonColors(
-        containerColor = if (isLast) NeonCyan else ElectricPurple,
+        containerColor = btnColor,
         contentColor = if (isLast) ObsidianBg else TextPrimary,
       ),
     ) {
       Text(
         text = if (isLast) {
-          VuzStrings.t(language, "Bắt đầu sử dụng Vuz Tool", "Start Using Vuz Tool")
+          VuzStrings.t(language, "Bắt đầu", "Get Started")
         } else {
-          VuzStrings.t(language, "Tiếp tục", "Next")
+          VuzStrings.t(language, "Tiếp", "Next")
         },
         fontWeight = FontWeight.Bold,
       )

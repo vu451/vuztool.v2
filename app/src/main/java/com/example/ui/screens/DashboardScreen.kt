@@ -1,5 +1,10 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -121,57 +126,53 @@ fun DashboardScreen(
       .fillMaxSize()
       .background(ObsidianBg)
       .padding(horizontal = 16.dp),
-    verticalArrangement = Arrangement.spacedBy(14.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp),
     contentPadding = PaddingValues(vertical = 12.dp),
   ) {
-    // Hero Banner with Online / Sync Telemetry
+    // Compact Hero Header
     item {
       Box(
         modifier = Modifier
           .fillMaxWidth()
-          .height(152.dp)
-          .clip(RoundedCornerShape(18.dp)),
+          .height(126.dp)
+          .clip(RoundedCornerShape(16.dp)),
       ) {
         Image(
           painter = painterResource(id = R.drawable.img_vuz_hero),
-          contentDescription = "Vuz Tool Hero",
+          contentDescription = "Vuz Tool",
           contentScale = ContentScale.Crop,
           modifier = Modifier.fillMaxSize(),
         )
         Box(
           modifier = Modifier
             .fillMaxSize()
-            .background(ObsidianBg.copy(alpha = 0.48f))
-            .padding(16.dp),
+            .background(ObsidianBg.copy(alpha = 0.56f))
+            .padding(14.dp),
         ) {
           Row(
             modifier = Modifier.align(Alignment.TopEnd),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
           ) {
+            PulsingStatusDot(online = networkStatus.isOnline)
             NeonBadge(
               text = if (networkStatus.isOnline) networkStatus.transportLabel else "OFFLINE",
               color = if (networkStatus.isOnline) EmeraldSuccess else AmberWarning,
             )
             if (pendingSyncCount > 0) {
-              NeonBadge(text = "$pendingSyncCount pending", color = NeonCyan)
+              NeonBadge(text = "$pendingSyncCount", color = NeonCyan)
             }
           }
           Column(modifier = Modifier.align(Alignment.BottomStart)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-              NeonBadge(text = session.role.dbValue.uppercase(), color = if (session.role == UserRole.USER) NeonCyan else ElectricPurple)
-              NeonBadge(text = "67 TOOLS", color = VuzRed)
-            }
-            Spacer(Modifier.height(6.dp))
             Text(
-              text = VuzStrings.t(language, "Xin chào, ${session.username}", "Welcome, ${session.username}"),
+              text = VuzStrings.t(language, "Chào, ${session.username}", "Hi, ${session.username}"),
               style = MaterialTheme.typography.headlineSmall,
               color = TextPrimary,
               fontWeight = FontWeight.Bold,
             )
             Text(
-              text = VuzStrings.t(language, "Tiện ích hằng ngày • Đồng bộ Firebase • AI", "Daily Organizer • Firebase Sync • AI"),
-              style = MaterialTheme.typography.bodySmall,
+              text = VuzStrings.t(language, "Tiện ích cá nhân • 67 Công cụ", "Daily Organizer • 67 Tools"),
+              style = MaterialTheme.typography.labelMedium,
               color = TextSecondary,
             )
           }
@@ -179,76 +180,66 @@ fun DashboardScreen(
       }
     }
 
-    // Today Personal Summary Row
+    // Today Metrics Row
     item {
       Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         CyberCard(
           modifier = Modifier.weight(1f).clickable { onOpenPersonalTab(PersonalTab.TODOS, DailyUtilityTool.CALCULATOR) },
-          accentColor = NeonCyan,
+          accentColor = SurfaceBorder,
         ) {
-          Text(VuzStrings.t(language, "Việc cần làm", "Pending Tasks"), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-          Text("$pendingTodosCount", style = MaterialTheme.typography.headlineMedium, color = NeonCyan, fontWeight = FontWeight.Bold)
-          Text(VuzStrings.t(language, "$notesCount ghi chú", "$notesCount notes"), style = MaterialTheme.typography.bodySmall, color = TextMuted)
+          Text(VuzStrings.t(language, "Việc", "Tasks"), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+          Text("$pendingTodosCount", style = MaterialTheme.typography.headlineSmall, color = NeonCyan, fontWeight = FontWeight.Bold)
+          Text(VuzStrings.t(language, "$notesCount ghi chú", "$notesCount notes"), style = MaterialTheme.typography.labelSmall, color = TextMuted)
         }
         CyberCard(
           modifier = Modifier.weight(1f).clickable { onOpenPersonalTab(PersonalTab.EXPENSES, DailyUtilityTool.CALCULATOR) },
-          accentColor = ElectricPurple,
+          accentColor = SurfaceBorder,
         ) {
-          Text(VuzStrings.t(language, "Chi tiêu", "Expenses"), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+          Text(VuzStrings.t(language, "Đã chi", "Spent"), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
           Text(
             text = "${vndFmt.format(monthExpenseVnd / 1000)}K",
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.headlineSmall,
             color = ElectricPurple,
             fontWeight = FontWeight.Bold,
           )
-          Text(
-            text = "/ ${vndFmt.format(settings.monthlyBudgetVnd / 1000)}K đ",
-            style = MaterialTheme.typography.bodySmall,
-            color = TextMuted,
-          )
+          Text("/ ${vndFmt.format(settings.monthlyBudgetVnd / 1000)}K", style = MaterialTheme.typography.labelSmall, color = TextMuted)
         }
         CyberCard(
           modifier = Modifier.weight(1f).clickable { onSyncNow() },
-          accentColor = if (pendingSyncCount > 0) AmberWarning else EmeraldSuccess,
+          accentColor = SurfaceBorder,
         ) {
-          Text(VuzStrings.t(language, "Đồng bộ", "Sync"), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+          Text("Sync", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
           Text(
             text = if (isSyncing) "..." else if (pendingSyncCount == 0) "OK" else "$pendingSyncCount",
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.headlineSmall,
             color = if (pendingSyncCount == 0) EmeraldSuccess else AmberWarning,
             fontWeight = FontWeight.Bold,
           )
           Text(
-            text = if (networkStatus.isOnline) VuzStrings.t(language, "Chạm để Sync", "Tap to sync") else "Offline",
-            style = MaterialTheme.typography.bodySmall,
+            text = if (networkStatus.isOnline) VuzStrings.t(language, "Đồng bộ", "Sync now") else "Offline",
+            style = MaterialTheme.typography.labelSmall,
             color = TextMuted,
           )
         }
       }
     }
 
-    // Daily & Online Quick Shortcuts Strip
+    // Quick Shortcuts
     item {
-      Text(
-        text = VuzStrings.t(language, "Lối tắt Hằng ngày & Trực tuyến", "Daily & Online Shortcuts"),
-        style = MaterialTheme.typography.titleMedium,
-        color = TextPrimary,
-      )
-      Spacer(Modifier.height(8.dp))
       LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(shortcuts) { sc ->
           Surface(
             modifier = Modifier
-              .width(104.dp)
+              .width(96.dp)
               .clickable(onClick = sc.onClick),
             color = SurfaceDark,
             shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.35f)),
+            border = BorderStroke(1.dp, SurfaceBorder),
           ) {
             Column(
-              modifier = Modifier.padding(12.dp),
+              modifier = Modifier.padding(10.dp),
               horizontalAlignment = Alignment.CenterHorizontally,
-              verticalArrangement = Arrangement.spacedBy(6.dp),
+              verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
               Icon(sc.icon, contentDescription = null, tint = NeonCyan)
               Text(
@@ -263,9 +254,13 @@ fun DashboardScreen(
       }
     }
 
-    // Update / Unread Notification Banner
-    if (unreadCount > 0 || (settings.latestPublishedVersion != "2.0.0" && !settings.updatePaused)) {
-      item {
+    // Animated Notification Banner
+    item {
+      AnimatedVisibility(
+        visible = unreadCount > 0 || (settings.latestPublishedVersion != "2.0.0" && !settings.updatePaused),
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+      ) {
         val latest = notifications.firstOrNull()
         CyberCard(accentColor = ElectricPurple) {
           Row(
@@ -273,41 +268,27 @@ fun DashboardScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
           ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
               Icon(Icons.Filled.NotificationsActive, contentDescription = null, tint = ElectricPurple)
               Text(
-                text = if (language == AppLanguage.VI) (latest?.titleVi ?: "Thông báo mới ($unreadCount)") else (latest?.titleEn ?: "New notifications ($unreadCount)"),
-                style = MaterialTheme.typography.titleMedium,
+                text = if (language == AppLanguage.VI) (latest?.titleVi ?: "Thông báo mới ($unreadCount)") else (latest?.titleEn ?: "Notifications ($unreadCount)"),
+                style = MaterialTheme.typography.titleSmall,
                 color = TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
               )
             }
             TextButton(onClick = onMarkNotifsRead) {
-              Text(VuzStrings.t(language, "Đã đọc", "Mark read"), color = NeonCyan)
+              Text(VuzStrings.t(language, "Đã đọc", "Read"), color = NeonCyan)
             }
-          }
-          if (latest != null) {
-            Text(
-              text = if (language == AppLanguage.VI) latest.bodyVi else latest.bodyEn,
-              style = MaterialTheme.typography.bodySmall,
-              color = TextSecondary,
-            )
           }
         }
       }
     }
 
-    // Quick AI Access Bar
+    // Quick AI Input
     item {
-      CyberCard(accentColor = NeonCyan) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = NeonCyan)
-          Text(
-            text = VuzStrings.t(language, "Truy cập nhanh Trợ lý AI", "Quick AI Assistant"),
-            style = MaterialTheme.typography.titleMedium,
-            color = TextPrimary,
-          )
-        }
-        Spacer(Modifier.height(10.dp))
+      CyberCard(accentColor = SurfaceBorder) {
         Row(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -316,7 +297,7 @@ fun DashboardScreen(
           OutlinedTextField(
             value = quickPrompt,
             onValueChange = { quickPrompt = it },
-            placeholder = { Text(VuzStrings.t(language, "Hỏi AI tóm tắt, học tập, hoặc lệnh Termux...", "Ask AI anything or summarize notes...")) },
+            placeholder = { Text(VuzStrings.t(language, "Hỏi nhanh Trợ lý AI...", "Ask AI Assistant...")) },
             singleLine = true,
             modifier = Modifier.weight(1f).testTag("dashboard_quick_ai_input"),
           )
@@ -335,12 +316,10 @@ fun DashboardScreen(
       }
     }
 
-    // Local License & Device Binding Card (when using local RBAC account)
+    // Local License Card
     if (session.sessionToken != "workspace") {
       item {
-        CyberCard(
-          accentColor = if (license?.isActive == true && !license.anomalyDetected) EmeraldSuccess else AmberWarning,
-        ) {
+        CyberCard(accentColor = SurfaceBorder) {
           Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -348,53 +327,20 @@ fun DashboardScreen(
           ) {
             Column(modifier = Modifier.weight(1f)) {
               Text(
-                text = VuzStrings.t(language, "Giấy phép & Thời hạn", "License & Validity"),
-                style = MaterialTheme.typography.labelLarge,
-                color = TextSecondary,
-              )
-              Spacer(Modifier.height(4.dp))
-              Text(
                 text = if (language == AppLanguage.VI) (license?.planNameVi ?: "Miễn phí") else (license?.planNameEn ?: "Free"),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 color = TextPrimary,
               )
-              val expText = license?.expiresAt?.let {
-                VuzStrings.t(language, "Hết hạn: ${dateFmt.format(Date(it))}", "Expires: ${dateFmt.format(Date(it))}")
-              } ?: VuzStrings.t(language, "Không giới hạn thời gian", "No expiration")
-              Text(text = expText, style = MaterialTheme.typography.bodySmall, color = NeonCyan)
+              val expText = license?.expiresAt?.let { dateFmt.format(Date(it)) } ?: VuzStrings.t(language, "Không giới hạn", "Unlimited")
+              Text(text = expText, style = MaterialTheme.typography.labelSmall, color = NeonCyan)
             }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
               NeonBadge(
                 text = if (license?.isActive == true) "ACTIVE" else "EXPIRED",
                 color = if (license?.isActive == true) EmeraldSuccess else RoseDanger,
               )
-              OutlinedButton(
-                onClick = onNavigateLicenses,
-                modifier = Modifier.heightIn(min = 48.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp),
-              ) {
-                Text(VuzStrings.t(language, "Nâng cấp", "Manage"))
-              }
-            }
-          }
-          Spacer(Modifier.height(10.dp))
-          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(
-              onClick = onRefreshLicense,
-              modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-            ) {
-              Icon(Icons.Filled.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
-              Spacer(Modifier.width(6.dp))
-              Text(VuzStrings.t(language, "Làm mới Offline", "Refresh Grace"), maxLines = 1)
-            }
-            if (license != null && license.deviceId != session.deviceId) {
-              FilledTonalButton(
-                onClick = onTransferDevice,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-              ) {
-                Icon(Icons.Filled.PhoneAndroid, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(VuzStrings.t(language, "Chuyển máy", "Bind Device"), maxLines = 1)
+              OutlinedButton(onClick = onNavigateLicenses, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(VuzStrings.t(language, "Gói", "Plans"))
               }
             }
           }
@@ -402,7 +348,7 @@ fun DashboardScreen(
       }
     }
 
-    // Favorite Tools Strip
+    // Pinned Tools
     item {
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -410,19 +356,19 @@ fun DashboardScreen(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Text(
-          text = VuzStrings.t(language, "Công cụ đã ghim / phổ biến", "Pinned & Popular Tools"),
+          text = VuzStrings.t(language, "Công cụ ghim", "Pinned Tools"),
           style = MaterialTheme.typography.titleMedium,
           color = TextPrimary,
         )
         TextButton(onClick = onNavigateTools) {
-          Text(VuzStrings.t(language, "Xem tất cả (67)", "View all (67)"), color = NeonCyan)
+          Text(VuzStrings.t(language, "Tất cả (67)", "All (67)"), color = NeonCyan)
         }
       }
       LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         items(favoriteTools, key = { it.id }) { tool ->
           Surface(
             modifier = Modifier
-              .width(196.dp)
+              .width(180.dp)
               .clickable { onOpenTool(tool) },
             color = SurfaceElevated,
             shape = RoundedCornerShape(14.dp),
@@ -443,17 +389,10 @@ fun DashboardScreen(
               Spacer(Modifier.height(8.dp))
               Text(
                 text = if (language == AppLanguage.VI) tool.nameVi else tool.nameEn,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleSmall,
                 color = TextPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-              )
-              Spacer(Modifier.height(4.dp))
-              Text(
-                text = tool.id,
-                style = MaterialTheme.typography.labelSmall,
-                color = TextMuted,
-                maxLines = 1,
               )
             }
           }
@@ -461,18 +400,16 @@ fun DashboardScreen(
       }
     }
 
-    // Usage Chart
     item {
       CyberBarChart(
-        title = VuzStrings.t(language, "Thống kê sử dụng theo nhóm", "Usage by Category"),
+        title = VuzStrings.t(language, "Lượt chạy theo nhóm", "Runs by Category"),
         entries = categoryUsage,
       )
     }
 
-    // Recent Activity
     item {
       Text(
-        text = VuzStrings.t(language, "Hoạt động gần đây", "Recent Activity"),
+        text = VuzStrings.t(language, "Gần đây", "Recent"),
         style = MaterialTheme.typography.titleMedium,
         color = TextPrimary,
       )
@@ -481,30 +418,29 @@ fun DashboardScreen(
       item {
         CyberCard {
           Text(
-            text = VuzStrings.t(language, "Chưa có lượt chạy công cụ nào. Hãy mở tab Công cụ hoặc Tiện ích hằng ngày để trải nghiệm!", "No tool runs yet. Open Tools or Daily Hub to get started!"),
-            style = MaterialTheme.typography.bodyMedium,
+            text = VuzStrings.t(language, "Chưa có hoạt động nào.", "No recent activity yet."),
+            style = MaterialTheme.typography.bodySmall,
             color = TextSecondary,
           )
         }
       }
     } else {
-      items(recentHistory.take(6), key = { it.id }) { h ->
-        CyberCard(accentColor = if (h.success) EmeraldSuccess.copy(alpha = 0.5f) else RoseDanger.copy(alpha = 0.5f)) {
+      items(recentHistory.take(5), key = { it.id }) { h ->
+        CyberCard(
+          modifier = Modifier.animateItem(),
+          accentColor = SurfaceBorder,
+        ) {
           Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
           ) {
             Column(modifier = Modifier.weight(1f)) {
-              Text(text = h.toolName, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-              Text(text = h.outputSummary, style = MaterialTheme.typography.bodySmall, color = TextSecondary, maxLines = 2)
+              Text(text = h.toolName, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+              Text(text = h.outputSummary, style = MaterialTheme.typography.bodySmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(8.dp))
-            Column(horizontalAlignment = Alignment.End) {
-              NeonBadge(text = "${h.durationMs}ms", color = if (h.success) EmeraldSuccess else RoseDanger)
-              Spacer(Modifier.height(4.dp))
-              Text(text = dateFmt.format(Date(h.timestamp)), style = MaterialTheme.typography.labelSmall, color = TextMuted)
-            }
+            NeonBadge(text = "${h.durationMs}ms", color = if (h.success) EmeraldSuccess else RoseDanger)
           }
         }
       }

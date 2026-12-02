@@ -26,7 +26,6 @@ import com.example.tools.CacheCleanupInfo
 import com.example.ui.components.CyberCard
 import com.example.ui.components.LanguageToggleButton
 import com.example.ui.components.NeonBadge
-import com.example.ui.components.TerminalOutputBox
 import com.example.ui.theme.*
 
 @Composable
@@ -71,43 +70,28 @@ fun SettingsScreen(
     verticalArrangement = Arrangement.spacedBy(12.dp),
     contentPadding = PaddingValues(vertical = 12.dp),
   ) {
-    // Language Toggle
     item {
-      CyberCard(accentColor = NeonCyan) {
+      CyberCard(accentColor = SurfaceBorder) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-          Column(modifier = Modifier.weight(1f)) {
-            Text(VuzStrings.t(language, "Ngôn ngữ giao diện", "Interface Language"), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-            Text(VuzStrings.t(language, "Mặc định Tiếng Việt, hỗ trợ chuyển nhanh Việt/Anh", "Vietnamese default, instant VI/EN toggle"), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-          }
+          Text(VuzStrings.t(language, "Ngôn ngữ", "Language"), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
           LanguageToggleButton(language = language, onToggle = onToggleLanguage)
         }
       }
     }
 
-    // Sync & Data Saver Controls
     item {
-      CyberCard(accentColor = ElectricPurple) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          Icon(Icons.Filled.Sync, contentDescription = null, tint = ElectricPurple)
-          Text(VuzStrings.t(language, "Đồng bộ & Tiết kiệm Dữ liệu", "Sync & Data Saver"), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-        }
-        Spacer(Modifier.height(8.dp))
+      CyberCard(accentColor = SurfaceBorder) {
+        Text(VuzStrings.t(language, "Đồng bộ & Dữ liệu", "Sync & Data"), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+        Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-          Column(modifier = Modifier.weight(1f)) {
-            Text(VuzStrings.t(language, "Tự động đồng bộ Firebase", "Auto-sync to Firebase"), style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
-            Text(VuzStrings.t(language, "Chỉ đồng bộ khi đã đăng nhập Google", "Syncs only when signed in with Google"), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-          }
+          Text(VuzStrings.t(language, "Tự động đồng bộ", "Auto-sync"), style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
           Switch(checked = settings.autoSyncEnabled, onCheckedChange = onSetAutoSync)
         }
-        Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-          Column(modifier = Modifier.weight(1f)) {
-            Text(VuzStrings.t(language, "Tiết kiệm dữ liệu (Data Saver)", "Data Saver Mode"), style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
-            Text(VuzStrings.t(language, "Tạm hoãn tự đồng bộ trên mạng di động 4G/5G", "Defer auto-sync on metered cellular networks"), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-          }
+          Text(VuzStrings.t(language, "Tiết kiệm dữ liệu (4G/5G)", "Data Saver"), style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
           Switch(checked = settings.dataSaverMode, onCheckedChange = onSetDataSaver)
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
         NeonBadge(
           text = if (networkStatus.isOnline) "${networkStatus.transportLabel} • Pending: $pendingSyncCount" else "OFFLINE • Pending: $pendingSyncCount",
           color = if (networkStatus.isOnline) EmeraldSuccess else AmberWarning,
@@ -115,19 +99,15 @@ fun SettingsScreen(
       }
     }
 
-    // Privacy Center, Export & Delete Data
     item {
-      CyberCard(accentColor = EmeraldSuccess) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          Icon(Icons.Filled.PrivacyTip, contentDescription = null, tint = EmeraldSuccess)
-          Text(VuzStrings.t(language, "Quyền riêng tư & Dữ liệu cá nhân", "Privacy & Data Ownership"), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-        }
-        Spacer(Modifier.height(6.dp))
+      CyberCard(accentColor = SurfaceBorder) {
+        Text(VuzStrings.t(language, "Quyền riêng tư & Sao lưu", "Privacy & Backup"), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+        Spacer(Modifier.height(4.dp))
         Text(
           text = VuzStrings.t(
             language,
-            "• Dữ liệu cục bộ: Room SQLite + Ghi chú Vault AES-256-GCM (Android Keystore).\n• Đám mây Firebase (nếu đăng nhập Google): chỉ lưu hồ sơ, ghi chú, việc làm & chi tiêu thuộc UID của bạn.\n• Không quảng cáo, không dọn RAM/CPU giả, không thu thập dữ liệu trái phép.",
-            "• Local-only: Room SQLite + AES-256-GCM Vault notes (Android Keystore).\n• Firebase Cloud (when signed in): strictly scoped to your UID.\n• Zero ads, zero fake RAM/CPU boosters, zero unauthorized telemetry.",
+            "Lưu cục bộ bằng Room & Vault AES-GCM. Không quảng cáo.",
+            "Local Room & AES-GCM Vault storage. Zero ads.",
           ),
           style = MaterialTheme.typography.bodySmall,
           color = TextSecondary,
@@ -140,7 +120,7 @@ fun SettingsScreen(
           ) {
             Icon(Icons.Filled.FileDownload, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text(VuzStrings.t(language, "Xuất JSON", "Export JSON"), maxLines = 1)
+            Text(VuzStrings.t(language, "Xuất JSON", "Export"), maxLines = 1)
           }
           OutlinedButton(
             onClick = { showDeleteConfirm = true },
@@ -149,32 +129,23 @@ fun SettingsScreen(
           ) {
             Icon(Icons.Filled.DeleteForever, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text(VuzStrings.t(language, "Xóa dữ liệu", "Wipe Data"), maxLines = 1)
+            Text(VuzStrings.t(language, "Xóa hết", "Wipe"), maxLines = 1)
           }
         }
       }
     }
 
-    // Storage / App Cache Cleanup (User-selected)
     item {
-      CyberCard {
+      CyberCard(accentColor = SurfaceBorder) {
         Row(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.SpaceBetween,
           verticalAlignment = Alignment.CenterVertically,
         ) {
           Column(modifier = Modifier.weight(1f)) {
-            Text(VuzStrings.t(language, "Dọn bộ nhớ đệm ứng dụng", "App Cache Cleaner"), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+            Text(VuzStrings.t(language, "Bộ nhớ đệm", "App Cache"), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
             val kb = (cacheInfo.cacheBytes / 1024L).coerceAtLeast(0L)
-            Text(
-              text = VuzStrings.t(
-                language,
-                "${cacheInfo.cacheFilesCount} tệp tạm ($kb KB) trong cacheDir của Vuz Tool",
-                "${cacheInfo.cacheFilesCount} temporary files ($kb KB) in Vuz Tool cache",
-              ),
-              style = MaterialTheme.typography.bodySmall,
-              color = TextSecondary,
-            )
+            Text("${cacheInfo.cacheFilesCount} files • $kb KB", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
           }
           FilledTonalButton(
             onClick = onClearCache,
@@ -186,31 +157,30 @@ fun SettingsScreen(
       }
     }
 
-    // App Update Checker + Firebase Setup Info
     item {
-      CyberCard(accentColor = ElectricPurple) {
-        Text(VuzStrings.t(language, "Kiểm tra cập nhật & Hướng dẫn Firebase", "Updates & Firebase Console Guide"), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+      CyberCard(accentColor = SurfaceBorder) {
+        Text(VuzStrings.t(language, "Phiên bản & Firebase", "Version & Firebase"), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
         Spacer(Modifier.height(4.dp))
-        Text("Current: v2.0.0 • Channel: ${settings.updateChannel} • Published: v${settings.latestPublishedVersion}", style = MaterialTheme.typography.labelSmall, color = NeonCyan)
+        Text("v2.0.0 • ${settings.updateChannel}", style = MaterialTheme.typography.labelSmall, color = NeonCyan)
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           Button(
             onClick = {
               updateCheckMessage = when {
-                settings.updatePaused -> VuzStrings.t(language, "Kênh phát hành đang tạm dừng bởi Admin.", "Release channel paused by Admin.")
-                settings.latestPublishedVersion != "2.0.0" -> VuzStrings.t(language, "Có bản mới ${settings.latestPublishedVersion}: ${settings.updateReleaseNotes}", "New version ${settings.latestPublishedVersion}: ${settings.updateReleaseNotes}")
-                else -> VuzStrings.t(language, "Bạn đang dùng phiên bản mới nhất (2.0.0).", "You are up to date (v2.0.0).")
+                settings.updatePaused -> VuzStrings.t(language, "Tạm dừng phát hành.", "Release paused.")
+                settings.latestPublishedVersion != "2.0.0" -> "${settings.latestPublishedVersion}: ${settings.updateReleaseNotes}"
+                else -> VuzStrings.t(language, "Đang dùng bản mới nhất.", "Up to date.")
               }
             },
             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
           ) {
-            Text(VuzStrings.t(language, "Cập nhật", "Check Update"), maxLines = 1)
+            Text(VuzStrings.t(language, "Cập nhật", "Update"), maxLines = 1)
           }
           OutlinedButton(
             onClick = { showFirebaseGuide = true },
             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
           ) {
-            Text(VuzStrings.t(language, "Cấu hình Firebase", "Firebase Guide"), maxLines = 1)
+            Text("Firebase", maxLines = 1)
           }
         }
         updateCheckMessage?.let {
@@ -220,43 +190,30 @@ fun SettingsScreen(
       }
     }
 
-    // Termux / Python Companion Server
     item {
-      CyberCard {
-        Text(VuzStrings.t(language, "Kết nối Vuz Hub Server (Python / Termux)", "Vuz Hub Python Server Sync"), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+      CyberCard(accentColor = SurfaceBorder) {
+        Text("Vuz Server (Termux)", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
         Spacer(Modifier.height(6.dp))
         OutlinedTextField(
           value = backendUrl,
           onValueChange = { backendUrl = it },
-          label = { Text("Backend URL (HTTPS or http://127.0.0.1:8787)") },
+          label = { Text("URL") },
           singleLine = true,
           modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(8.dp))
-        Button(onClick = { onProbeBackend(backendUrl) }) {
-          Text(VuzStrings.t(language, "Kiểm tra /api/health", "Test /api/health"))
-        }
-        backendProbe?.let { p ->
-          Spacer(Modifier.height(6.dp))
-          NeonBadge(
-            text = if (p.reachable) "ONLINE (${p.latencyMs}ms)" else "OFFLINE: ${p.detail}",
-            color = if (p.reachable) EmeraldSuccess else AmberWarning,
-          )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          Button(onClick = { onProbeBackend(backendUrl) }) {
+            Text(VuzStrings.t(language, "Kiểm tra", "Ping"))
+          }
+          backendProbe?.let { p ->
+            NeonBadge(
+              text = if (p.reachable) "OK (${p.latencyMs}ms)" else "OFFLINE",
+              color = if (p.reachable) EmeraldSuccess else AmberWarning,
+            )
+          }
         }
       }
-    }
-
-    item {
-      TerminalOutputBox(
-        title = "Vuz Hub Companion Summary",
-        lines = listOf(
-          "Workspace" to "${session.username} (${session.role.dbValue})",
-          "Device ID" to session.deviceId,
-          "Termux CLI" to "python3 vuz.py --diag",
-          "Firebase DB" to "Firestore + App Check + AI Logic",
-        ),
-        rawOutput = "Free, Ad-Free, Zero Unauthorized Telemetry • Android 10+ Ready",
-      )
     }
 
     if (hasFirebaseUser) {
@@ -268,7 +225,7 @@ fun SettingsScreen(
         ) {
           Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
           Spacer(Modifier.width(8.dp))
-          Text(VuzStrings.t(language, "Đăng xuất tài khoản Google", "Sign Out Google Account"))
+          Text(VuzStrings.t(language, "Đăng xuất Google", "Sign Out Google"))
         }
       }
     }
@@ -282,7 +239,7 @@ fun SettingsScreen(
         ) {
           Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
           Spacer(Modifier.width(8.dp))
-          Text(VuzStrings.t(language, "Đăng xuất tài khoản Vuz Local", "Sign Out Local Account"))
+          Text(VuzStrings.t(language, "Đăng xuất Local (${session.username})", "Sign Out Local"))
         }
       }
     }
@@ -292,14 +249,10 @@ fun SettingsScreen(
     AlertDialog(
       onDismissRequest = { showDeleteConfirm = false },
       containerColor = SurfaceDark,
-      title = { Text(VuzStrings.t(language, "Xác nhận xóa toàn bộ dữ liệu?", "Confirm Full Data Wipe?"), color = RoseDanger) },
+      title = { Text(VuzStrings.t(language, "Xóa toàn bộ dữ liệu?", "Wipe All Data?"), color = RoseDanger) },
       text = {
         Text(
-          VuzStrings.t(
-            language,
-            "Thao tác này sẽ xóa toàn bộ Ghi chú, Công việc và Chi tiêu cá nhân trên thiết bị này (và trên Firestore nếu đang đăng nhập Google).",
-            "This deletes all Notes, To-dos, and Expenses stored on this device (and in Firestore if signed in with Google).",
-          ),
+          VuzStrings.t(language, "Xóa toàn bộ ghi chú, công việc và chi tiêu cá nhân.", "Deletes all personal notes, to-dos, and expenses."),
           color = TextSecondary,
         )
       },
@@ -311,7 +264,7 @@ fun SettingsScreen(
           },
           colors = ButtonDefaults.buttonColors(containerColor = RoseDanger),
         ) {
-          Text(VuzStrings.t(language, "Xóa vĩnh viễn", "Delete All"))
+          Text(VuzStrings.t(language, "Xóa", "Delete"))
         }
       },
       dismissButton = {
@@ -324,20 +277,14 @@ fun SettingsScreen(
     AlertDialog(
       onDismissRequest = { showFirebaseGuide = false },
       containerColor = SurfaceDark,
-      title = { Text(VuzStrings.t(language, "Hướng dẫn Firebase Backend", "Firebase Backend Setup"), color = NeonCyan) },
+      title = { Text("Firebase Setup", color = NeonCyan) },
       text = {
-        Column(modifier = Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
           Text(
             VuzStrings.t(
               language,
-              "1. Firebase Authentication: Bật Google Sign-In trong Firebase Console và thêm SHA-1 / SHA-256 của bản build.\n" +
-                "2. Cloud Firestore: Đã tích hợp database 'ai-studio-android-vuztool-...' và firestore.rules phân quyền theo UID.\n" +
-                "3. Firebase AI Logic & App Check: Đã tích hợp tự động, không nhúng API Key bí mật vào APK.\n" +
-                "4. Tham khảo chi tiết trong tệp FIREBASE_SETUP.md ở thư mục gốc dự án.",
-              "1. Firebase Authentication: Enable Google Sign-In in Firebase Console with your app's SHA-1 / SHA-256.\n" +
-                "2. Cloud Firestore: Configured with UID-scoped firestore.rules.\n" +
-                "3. Firebase AI Logic & App Check: Built-in with zero secret keys embedded in the APK.\n" +
-                "4. See FIREBASE_SETUP.md at the project root for full step-by-step instructions.",
+              "• Auth: Bật Google Sign-In + thêm SHA-1/SHA-256.\n• Firestore: Phân quyền theo UID.\n• AI Logic & App Check: Tích hợp sẵn.\n• Xem chi tiết trong FIREBASE_SETUP.md.",
+              "• Auth: Enable Google Sign-In + SHA-1/SHA-256.\n• Firestore: Strict UID-scoped rules.\n• AI Logic & App Check: Built-in.\n• Full details in FIREBASE_SETUP.md.",
             ),
             style = MaterialTheme.typography.bodySmall,
             color = TextPrimary,

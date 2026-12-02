@@ -2,23 +2,23 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Vuz Tool — Modern Dark + Cyberpunk Palette
-val ObsidianBg = Color(0xFF0A0B10)
-val SurfaceDark = Color(0xFF11141E)
-val SurfaceElevated = Color(0xFF181C2A)
-val SurfaceBorder = Color(0xFF252B3D)
+// Vuz Tool — Refined Slate Dark Palette (grounded utility tones, reduced neon glare)
+val ObsidianBg = Color(0xFF0E1117)
+val SurfaceDark = Color(0xFF161B22)
+val SurfaceElevated = Color(0xFF1F2630)
+val SurfaceBorder = Color(0xFF2D3646)
 
-val NeonCyan = Color(0xFF00F0FF)
-val NeonCyanDim = Color(0xFF0099A8)
-val ElectricPurple = Color(0xFFA855F7)
-val ElectricPurpleDim = Color(0xFF6B21A8)
-val VuzRed = Color(0xFFEF4444)
+val NeonCyan = Color(0xFF38BDF8)      // Calm Sky Teal primary accent
+val NeonCyanDim = Color(0xFF0284C7)
+val ElectricPurple = Color(0xFF818CF8) // Muted Indigo secondary accent
+val ElectricPurpleDim = Color(0xFF4F46E5)
+val VuzRed = Color(0xFFE15B64)         // Warm Crimson accent
 val VuzRedDim = Color(0xFF991B1B)
 
-val EmeraldSuccess = Color(0xFF10B981)
-val AmberWarning = Color(0xFFF59E0B)
-val RoseDanger = Color(0xFFF43F5E)
+val EmeraldSuccess = Color(0xFF34D399)
+val AmberWarning = Color(0xFFFBBF24)
+val RoseDanger = Color(0xFFFB7185)
 
-val TextPrimary = Color(0xFFF1F5F9)
-val TextSecondary = Color(0xFF94A3B8)
-val TextMuted = Color(0xFF64748B)
+val TextPrimary = Color(0xFFF0F4F8)
+val TextSecondary = Color(0xFF9BA3B0)
+val TextMuted = Color(0xFF6E7785)

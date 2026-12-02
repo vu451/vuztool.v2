@@ -41,9 +41,14 @@ jobs:
           fi
 
       - name: Accept Android SDK licenses
+        shell: bash
         run: |
-          if [ -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}" ]; then
-            SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -n "$SDK_DIR" ] && [ -d "$SDK_DIR" ]; then
+            mkdir -p "$SDK_DIR/licenses"
+            printf "\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n" > "$SDK_DIR/licenses/android-sdk-license"
+            printf "\n84831b9409646a918e30573bab4c9c91346d8abd\n" > "$SDK_DIR/licenses/android-sdk-preview-license"
+            set +o pipefail
             yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           fi
 
@@ -54,11 +59,17 @@ jobs:
 
       - name: Build Debug APK
         run: |
+          GRADLE_CMD="gradle"
           if [ -x ./gradlew ]; then
-            ./gradlew :app:assembleDebug --no-daemon
-          else
-            gradle :app:assembleDebug --no-daemon
+            GRADLE_CMD="./gradlew"
           fi
+          "$GRADLE_CMD" :app:assembleDebug \
+            --no-daemon \
+            --max-workers=2 \
+            --no-configuration-cache \
+            --stacktrace \
+            -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" \
+            -Pkotlin.compiler.execution.strategy=in-process
 
       - name: Verify APK output
         run: |
